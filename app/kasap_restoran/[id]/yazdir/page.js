@@ -22,7 +22,7 @@ export default async function AdisyonYazdirPage({ params }) {
   return (
     <div className="bg-white min-h-screen">
       <div className="print:hidden p-4 border-b bg-gray-50 flex justify-between items-center">
-        <a href={`/restoran/${id}`} className="text-blue-600 hover:underline">
+        <a href={`/kasap_restoran/${id}`} className="text-blue-600 hover:underline">
           ← Masaya Dön
         </a>
         <YazdirButonu />

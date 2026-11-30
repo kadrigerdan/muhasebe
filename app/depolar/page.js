@@ -38,7 +38,10 @@ export default async function DepolarPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+
+
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
         {depolar.map((d) => (
           <Link
             key={d.id}

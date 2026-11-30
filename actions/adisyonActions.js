@@ -1,5 +1,6 @@
 'use server';
 
+import { adisyonKalemGramGuncelle } from '@/models/adisyonModel';
 import { revalidatePath } from 'next/cache';
 import {
     masaAcikAdisyon,
@@ -22,7 +23,7 @@ export async function masaAcAction(masaId) {
             return { ok: true, adisyon_id: Number(mevcut.id) };
         }
         const yeniId = await adisyonAc(Number(masaId));
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         return { ok: true, adisyon_id: yeniId };
     } catch (err) {
         console.error('masaAc:', err);
@@ -31,14 +32,21 @@ export async function masaAcAction(masaId) {
 }
 
 // Adisyona ürün ekle
-export async function adisyonKalemEkleAction(adisyonId, urunId, adet = 1) {
+export async function adisyonKalemEkleAction(adisyonId, urunId, adet = 1, gramaj = null) {
     if (!adisyonId || !urunId) return { error: 'Eksik bilgi.' };
     if (Number(adet) <= 0) return { error: 'Adet 0 olamaz.' };
 
+    const rawGram = gramaj === null || gramaj === undefined || gramaj === ''
+        ? null
+        : Number(gramaj);
+    const temizGramaj = rawGram !== null && Number.isFinite(rawGram) && rawGram > 0
+        ? rawGram
+        : null;
+
     try {
-        await adisyonKalemEkle(Number(adisyonId), Number(urunId), Number(adet));
-        revalidatePath(`/restoran/${adisyonId}`);
-        revalidatePath('/restoran');
+        await adisyonKalemEkle(Number(adisyonId), Number(urunId), Number(adet), Number(gramaj));
+        revalidatePath(`/kasap_restoran/${adisyonId}`);
+        revalidatePath('/kasap_restoran');
         revalidatePath('/mutfak');
         return { ok: true };
     } catch (err) {
@@ -51,14 +59,64 @@ export async function adisyonKalemEkleAction(adisyonId, urunId, adet = 1) {
 export async function adisyonKalemSilAction(kalemId, adisyonId) {
     try {
         await adisyonKalemSil(Number(kalemId));
-        revalidatePath(`/restoran/${adisyonId}`);
-        revalidatePath('/restoran');
+        revalidatePath(`/kasap_restoran/${adisyonId}`);
+        revalidatePath('/kasap_restoran');
         revalidatePath('/mutfak');
         return { ok: true };
     } catch (err) {
         console.error('adisyonKalemSil:', err);
         return { error: 'Ürün silinemedi.' };
     }
+}
+
+
+export async function adisyonKalemGramAction(kalemId, yeniGram) {
+    if (!kalemId) return { error: 'Kalem bilgisi eksik.' };
+
+    const gramDegeri = Number(yeniGram);
+    if (!Number.isFinite(gramDegeri)) {
+        return { error: 'Geçersiz gramaj değeri.' };
+    }
+
+    try {
+        const sonuc = await adisyonKalemGramGuncelle(Number(kalemId), gramDegeri);
+        if (sonuc?.adisyonId) {
+            revalidatePath(`/kasap_restoran/${sonuc.adisyonId}`);
+            revalidatePath('/kasap_restoran');
+            revalidatePath('/mutfak');
+        }
+        return { ok: true };
+    } catch (err) {
+        console.error('adisyonKalemGramAction:', err);
+        return { error: err.message || 'Gramaj güncellenemedi.' };
+    }
+}
+
+export async function miktarDegistir(kalem, yon, adimGram = 10) {
+    if (kalem.gram != null && Number(kalem.gram) > 0) {
+        const mevcutGram = Number(kalem.gram);
+        const yeniGram = yon === 'arttir'
+            ? mevcutGram + adimGram
+            : mevcutGram - adimGram;
+
+        if (yeniGram <= 0) {
+            // İsteğe bağlı: satırı sil veya 0'a inmesini engelle
+            return kalemSilAction(kalem.id);
+        }
+
+        return adisyonKalemGramGuncelleAction(kalem.id, yeniGram);
+    }
+
+    // Standart adet bazlı satır
+    const yeniAdet = yon === 'arttir'
+        ? Number(kalem.adet) + 1
+        : Number(kalem.adet) - 1;
+
+    if (yeniAdet <= 0) {
+        return kalemSilAction(kalem.id);
+    }
+
+    return adisyonKalemAdetGuncelleAction(kalem.id, yeniAdet);
 }
 
 // Ödeme al (adisonu kapat)
@@ -75,7 +133,7 @@ export async function adisyonKapatAction(prevState, formData) {
 
     try {
         const res = await adisyonKapat(adisyon_id, kasa_id, odeme_yontemi);
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         revalidatePath('/kasa');
         revalidatePath('/kasa/hareketler');
         revalidatePath('/stok');
@@ -95,7 +153,7 @@ export async function mutfakDurumAction(kalemId, yeniDurum) {
     try {
         await mutfakDurumGuncelle(Number(kalemId), yeniDurum);
         revalidatePath('/mutfak');
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         return { ok: true };
     } catch (err) {
         console.error('mutfakDurum:', err);
@@ -107,7 +165,7 @@ export async function adisyonIptalAction(adisyonId, sebep) {
     if (!adisyonId) return { error: 'Adisyon seçilmelidir.' };
     try {
         const res = await adisyonIptal(Number(adisyonId), sebep || 'musteri_iptal');
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         revalidatePath('/mutfak');
         revalidatePath('/stok');
         return { ok: true, fire_adet: res.fire_adet || 0 };
@@ -122,7 +180,7 @@ export async function mutfagaGonderAction(adisyonId) {
     try {
         const adet = await mutfagaGonder(Number(adisyonId));
         revalidatePath('/mutfak');
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         return { ok: true, gonderilen: adet };
     } catch (err) {
         console.error('mutfagaGonder:', err);
@@ -135,7 +193,7 @@ export async function adisyonKalemAdetAction(kalemId, yeniAdet) {
     if (!kalemId) return { error: 'Kalem seçilmelidir.' };
     try {
         await adisyonKalemAdetGuncelle(Number(kalemId), Number(yeniAdet));
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         revalidatePath('/mutfak');
         return { ok: true };
     } catch (err) {
@@ -150,7 +208,7 @@ export async function mutfakIptalAction(kalemId) {
     try {
         await mutfakIptal(Number(kalemId));
         revalidatePath('/mutfak');
-        revalidatePath('/restoran');
+        revalidatePath('/kasap_restoran');
         revalidatePath('/stok');
         return { ok: true };
     } catch (err) {
@@ -158,3 +216,4 @@ export async function mutfakIptalAction(kalemId) {
         return { error: err.message || 'İptal edilemedi.' };
     }
 }
+

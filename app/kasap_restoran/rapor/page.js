@@ -37,7 +37,7 @@ export default async function RestoranRaporPage({ searchParams }) {
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">📊 Restoran Raporu</h1>
-        <Link href="/restoran" className="text-blue-600 hover:underline text-sm">
+        <Link href="/kasap_restoran" className="text-blue-600 hover:underline text-sm">
           ← Masalar
         </Link>
       </div>
@@ -57,7 +57,7 @@ export default async function RestoranRaporPage({ searchParams }) {
           className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
           Filtrele
         </button>
-        <Link href="/restoran/rapor" className="border rounded px-3 py-2 hover:bg-white text-sm">
+        <Link href="/kasap_restoran/rapor" className="border rounded px-3 py-2 hover:bg-white text-sm">
           Bugün
         </Link>
       </form>

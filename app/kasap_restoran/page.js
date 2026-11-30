@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { masaDurumlari } from '@/models/masaModel';
 import { adisyonOzet } from '@/models/adisyonModel';
-import MasaGrid from '@/components/restoran/MasaGrid';
+import MasaGrid from '@/components/kasap_restoran/MasaGrid';
 import { paraFormat } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export default async function RestoranPage() {
+export default async function KasapRestoranPage() {
   const [masalar, ozet] = await Promise.all([
     masaDurumlari(), adisyonOzet(),
   ]);

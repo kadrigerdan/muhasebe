@@ -191,7 +191,7 @@ Aç: **http://localhost:3000**
 ![Mutfak](screenshots/mutfak.png)
 
 ### Restoran — Masalar
-![Masalar](screenshots/restoran.png)
+![Masalar](screenshots/kasap_restoran.png)
 
 
 

@@ -85,8 +85,14 @@ export async function alisFaturaGetir(id) {
 
     const fatura = rows[0];
     fatura.kalemler = await query(
-        `SELECT d.*, u.urun_adi, u.stok
+        `SELECT d.*, u.urun_adi, 
+        COALESCE(us.toplam_stok, 0) AS stok
            FROM alis_fatura_detaylari d
+           LEFT JOIN(
+             SELECT urun_id, SUM(stok) AS toplam_stok
+              FROM urun_stok
+            GROUP BY urun_id    
+           ) us ON us.urun_id = d.urun_id
            JOIN urunler u ON u.id = d.urun_id
           WHERE d.fatura_id = ?`,
         [id]

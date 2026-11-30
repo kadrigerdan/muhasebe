@@ -102,7 +102,7 @@ export async function stokHareketEkleAction(prevState, formData) {
         // Stok kontrolü çıkış ise
         if (tip === "cikis") {
             const stokRows = await conn.query(
-                `SELECT stok FROM urun_stok WHERE urun_id = ? AND depo_id ? FOR UPDATE`,
+                `SELECT stok FROM urun_stok WHERE urun_id = ? AND depo_id = ? FOR UPDATE`,
                 [urun_id, depo_id]
             );
             const mevcut = Number(stokRows[0]?.stok ?? 0);
@@ -140,6 +140,8 @@ export async function stokHareketEkleAction(prevState, formData) {
         await conn.commit();
         revalidatePath("/stok");
         revalidatePath("/depolar");
+        revalidatePath("/")
+        revalidatePath("/kasap_restoran")
         return { success: true, message: "Kaydedildi." };
 
     } catch (e) {

@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { adisyonGetir } from '@/models/adisyonModel';
 import { aktifKasaHesaplari } from '@/models/kasaModel';
 import { query } from '@/database/db';
-import UrunButonlari from '@/components/restoran/UrunButonlari';
-import SiparisListesi from '@/components/restoran/SiparisListesi';
+import UrunButonlari from '@/components/kasap_restoran/UrunButonlari';
+import SiparisListesi from '@/components/kasap_restoran/SiparisListesi';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ export default async function SiparisSayfasi({ params }) {
         <div className="bg-yellow-100 text-yellow-800 p-4 rounded">
           Bu adisyon zaten kapatılmış.
         </div>
-        <Link href="/restoran" className="text-blue-600 hover:underline">
+        <Link href="/kasap_restoran" className="text-blue-600 hover:underline">
           ← Restoran
         </Link>
       </div>
@@ -31,7 +31,7 @@ export default async function SiparisSayfasi({ params }) {
   const [urunler, kasaHesaplari] = await Promise.all([
     query(
       `SELECT u.id, u.urun_adi, u.varsayilan_satis_fiyati,
-      COALESCE(us.stok, 0) AS restoran_stok
+      COALESCE(us.stok, 0) AS stok
          FROM urunler u
          LEFT JOIN depolar d ON LOWER(d.ad) LIKE '%restoran%'
          LEFT JOIN urun_stok us ON us.urun_id = u.id AND us.depo_id = d.id
@@ -62,13 +62,13 @@ export default async function SiparisSayfasi({ params }) {
 
         <div className="flex flex-wrap gap-2 items-center">
           <Link
-            href={`/restoran/${adisyon.id}/yazdir`}
+            href={`/kasap_restoran/${adisyon.id}/yazdir`}
             className="bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700 text-sm font-medium"
           >
             🖨️ Hesap Yazdır
           </Link>
           <Link
-            href={`/restoran/${adisyon.id}/fis`}
+            href={`/kasap_restoran/${adisyon.id}/fis`}
             className="bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700 text-sm font-medium"
           >
             🧾 Fiş (80mm)
@@ -82,7 +82,7 @@ export default async function SiparisSayfasi({ params }) {
             🍳 Mutfak Ekranı
           </a>
           <Link
-            href="/restoran"
+            href="/kasap_restoran"
             className="bg-gray-200 text-gray-700 px-3 py-2 rounded hover:bg-gray-300 text-sm font-medium"
           >
             ← Masalar

@@ -18,14 +18,14 @@ const adminLinkler = [
   { href: '/yedekleme', label: '💾 Yedekleme' },
   { href: '/ayarlar', label: '⚙️ Ayarlar' },
   { href: '/personel', label: '👤 Personel' },
-  { href: '/restoran', label: '🍽️ Restoran' },
+  { href: '/kasap_restoran', label: '🍽️ Kasap Restoran' },
   { href: '/mutfak', label: '🍳 Mutfak' },
 ];
 
 
 // Personel sadece bunları görür
 const personelLinkler = [
-  { href: '/restoran', label: '🍽️ Restoran' },
+  { href: '/kasap_restoran', label: '🍽️ Kasap Restoran' },
   { href: '/mutfak', label: '🍳 Mutfak' },
 ];
 
@@ -33,7 +33,7 @@ const yoneticiLinkleri = [
   { href: '/kullanicilar', label: '👤 Kullanıcılar' },
 ];
 
-// "🍽️ Restoran" -> { icon: '🍽️', text: 'Restoran' }
+// "🍽️ Kasap Restoran" -> { icon: '🍽️', text: 'Kasap Restoran' }
 function ikonAyir(label) {
   const [ilk, ...kalan] = label.split(' ');
   return { icon: ilk, text: kalan.join(' ') };
@@ -48,7 +48,7 @@ export default function Nav({ kullanici }) {
   return (
     <nav className="sticky top-0 z-40 border rounded-md mx-3 py-1 mt-4
      bg-white/95 dark:bg-gray-900/95 backdrop-blur ">
-      <div className="flex flex-wrap justify-center md:gap-3 p-1">
+      <div className="flex flex-wrap justify-center md:gap-2.5 p-1">
         {linkler.map((l) => {
           const { icon, text } = ikonAyir(l.label);
           const aktif =

@@ -14,13 +14,21 @@ async function uzunAdisyonlar() {
 // ==================== KRİTİK STOK ====================
 export async function kritikStokBildirim() {
   const rows = await query(
-    `SELECT id, urun_adi, stok, kritik_seviye,tip
-       FROM urunler
-      WHERE durum = 1
+    `SELECT 
+      u.id, 
+      u.urun_adi,
+      u.kritik_seviye,
+      u.tip,
+      COALESCE(SUM(us.stok), 0) AS stok
+    FROM urunler u
+    LEFT JOIN urun_stok us ON us.urun_id = u.id
+    WHERE durum = 1
       AND kritik_seviye IS NOT NULL
-      AND stok <= kritik_seviye
-      ORDER BY stok ASC
-      LIMIT 10`
+    GROUP BY u.id, u.urun_adi, u.kritik_seviye, u.tip
+    HAVING COALESCE(SUM(us.stok), 0) <= u.kritik_seviye
+    ORDER BY stok ASC
+    LIMIT 10 
+    `
   );
   return rows;
 }

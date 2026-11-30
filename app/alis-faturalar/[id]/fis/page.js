@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { alisFaturaGetir } from '@/models/alisFaturaModel';
 import { ayarlariGetir } from '@/models/ayarlarModel';
-import FisYazdirButonu from '@/components/restoran/FisYazdirButonu';
+import FisYazdirButonu from '@/components/kasap_restoran/FisYazdirButonu';
 
 export const dynamic = 'force-dynamic';
 

@@ -95,14 +95,14 @@ export default function Bildirimler({ bildirimler }) {
         {/* Uzun Süre Açık Adisyon */}
         {uzunAdisyon.length > 0 && (
           <Link
-            href="/restoran"
+            href="/kasap_restoran"
             className="border-l-4 border-yellow-500 bg-yellow-50 rounded-lg p-3 hover:bg-yellow-100 transition"
           >
             <div className="flex items-center justify-between mb-2">
               <div className="font-bold text-yellow-800">
                 ⏰ Uzun Süre Açık ({uzunAdisyon.length})
               </div>
-              <span className="text-xs text-yellow-700">Restoran →</span>
+              <span className="text-xs text-yellow-700">Kasap_Restoran →</span>
             </div>
             <ul className="text-xs text-yellow-700 space-y-0.5">
               {uzunAdisyon.slice(0, 3).map((a) => (

@@ -12,7 +12,7 @@ export default async function AnaSayfa() {
 
   const [
     cariArr, urunArr, personelArr, stokArr, alisArr,
-    satisArr, kasaTip, kasaGenel, restoranOzet, bildirimData,
+    satisArr, kasaTip, kasaGenel, kasap_restoranOzet, bildirimData,
   ] = await Promise.all([
     query('SELECT COUNT(*) AS toplam FROM cariler WHERE aktif = 1'),
     query('SELECT COUNT(*) AS toplam FROM urunler WHERE durum = 1'),
@@ -22,9 +22,22 @@ export default async function AnaSayfa() {
            JOIN urunler u ON u.id = us.urun_id
            WHERE u.durum = 1
 `),
-
     query('SELECT COALESCE(SUM(d.miktar * d.birim_fiyat), 0) AS toplam FROM alis_faturalar f JOIN alis_fatura_detaylari d ON d.fatura_id = f.id'),
-    query('SELECT COALESCE(SUM(d.adet * d.birim_fiyat), 0) AS toplam FROM satis_faturalar f JOIN satis_fatura_detaylari d ON d.fatura_id = f.id'),
+    query(`
+      SELECT COALESCE(SUM(t.toplam), 0) AS toplam
+      FROM (
+        SELECT COALESCE(SUM(d.adet * d.birim_fiyat), 0) AS toplam
+          FROM satis_faturalar f
+          JOIN satis_fatura_detaylari d ON d.fatura_id = f.id
+         WHERE COALESCE(f.arsivlendi, 0) = 0
+
+        UNION ALL
+
+        SELECT COALESCE(SUM(a.toplam), 0) AS toplam
+          FROM adisyonlar a
+         WHERE a.durum = 'kapali'
+      ) t
+    `),
     kasaTipOzet(),
     kasaOzet(),
     adisyonOzet(),
@@ -41,7 +54,7 @@ export default async function AnaSayfa() {
   const alisToplam = Number(alisArr[0]?.toplam ?? 0);
   const satisToplam = Number(satisArr[0]?.toplam ?? 0);
   const kar = satisToplam - alisToplam;
-  const restoran = restoranOzet;
+  const kasap_restoran = kasap_restoranOzet;
 
 
   return (
@@ -153,28 +166,28 @@ export default async function AnaSayfa() {
 
 
 
-          <Link href="/restoran" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
+          <Link href="/kasap_restoran" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Açık Adisyon</div>
             <div className="text-2xl font-bold text-red-700">
-              {String(restoran.acik_adisyon)}
+              {String(kasap_restoran.acik_adisyon)}
             </div>
           </Link>
           <Link href="/mutfak" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Mutfakta Bekleyen</div>
             <div className="text-2xl font-bold text-orange-900">
-              {String(restoran.mutfak_bekleyen)}
+              {String(kasap_restoran.mutfak_bekleyen)}
             </div>
           </Link>
-          <Link href="/restoran/rapor" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
+          <Link href="/kasap_restoran/rapor" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Bugün Kapanan</div>
             <div className="text-2xl font-bold text-green-900">
-              {String(restoran.bugun_kapanan)}
+              {String(kasap_restoran.bugun_kapanan)}
             </div>
           </Link>
-          <Link href="/restoran/rapor" className="border rounded-lg p-4 bg-gray-100 hover:shadow-md transition">
+          <Link href="/kasap_restoran/rapor" className="border rounded-lg p-4 bg-gray-100 hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Bugün Ciro</div>
             <div className="text-2xl font-bold">
-              {paraFormat(restoran.bugun_ciro)} ₺
+              {paraFormat(kasap_restoran.bugun_ciro)} ₺
             </div>
           </Link>
           <Link href="/personel" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
@@ -206,8 +219,8 @@ export default async function AnaSayfa() {
           <Link href="/stok" className="bg-gray-900 text-white px-4 py-2 rounded hover:bg-gray-700">
             Stok Durumu
           </Link>
-          <Link href="/restoran" className="bg-green-900 text-white px-4 py-2 rounded hover:bg-green-700">
-            + Restoran
+          <Link href="/kasap_restoran" className="bg-green-900 text-white px-4 py-2 rounded hover:bg-green-700">
+            + Kasap_Restoran
           </Link>
         </div>
       </div>

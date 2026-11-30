@@ -79,65 +79,82 @@ export async function cariSilDB(id) {
 }
 
 // -------- CARİ EKSTRESİ --------
+
+
 export async function cariEkstre(cariId) {
+    const id = Number(cariId);
     const hareketler = await query(
         `SELECT
-            CASE WHEN f.fatura_tipi = 'iade' THEN 'alis_iade' ELSE 'alis' END AS tip,
-            f.id AS fatura_id, f.tarih,
-            COALESCE(SUM(d.miktar * d.birim_fiyat), 0) AS tutar,
-            CASE WHEN f.fatura_tipi = 'iade' THEN COALESCE(SUM(d.miktar * d.birim_fiyat), 0) ELSE 0 END AS borc,
-            CASE WHEN f.fatura_tipi = 'iade' THEN 0 ELSE COALESCE(SUM(d.miktar * d.birim_fiyat), 0) END AS alacak
-          FROM alis_faturalar f
-          LEFT JOIN alis_fatura_detaylari d ON d.fatura_id = f.id
-         WHERE f.cari_id = ? AND f.arsivlendi = 0
-         GROUP BY f.id, f.tarih, f.fatura_tipi
+        CASE WHEN f.fatura_tipi = 'iade' THEN 'alis_iade' ELSE 'alis' END AS tip,
+        f.id AS fatura_id, f.tarih,
+        COALESCE(SUM(d.miktar * d.birim_fiyat), 0) AS tutar,
+        CASE WHEN f.fatura_tipi = 'iade' THEN COALESCE(SUM(d.miktar * d.birim_fiyat), 0) ELSE 0 END AS borc,
+        CASE WHEN f.fatura_tipi = 'iade' THEN 0 ELSE COALESCE(SUM(d.miktar * d.birim_fiyat), 0) END AS alacak
+      FROM alis_faturalar f
+      LEFT JOIN alis_fatura_detaylari d ON d.fatura_id = f.id
+     WHERE f.cari_id = ? AND f.arsivlendi = 0
+     GROUP BY f.id, f.tarih, f.fatura_tipi
 
-        UNION ALL
+    UNION ALL
 
-        SELECT
-            CASE WHEN af.fatura_tipi = 'iade' THEN 'alis_iade_odeme' ELSE 'alis_odeme' END AS tip,
-            fo.id AS fatura_id, fo.tarih,
-            fo.tutar AS tutar,
-            CASE WHEN af.fatura_tipi = 'iade' AND fo.kasadan_dus = 1 THEN fo.tutar ELSE 0 END AS borc,
-            CASE WHEN af.fatura_tipi = 'iade' THEN fo.tutar ELSE 0 END AS alacak
-          FROM fatura_odemeleri fo
-          JOIN alis_faturalar af ON af.id = fo.fatura_id
-         WHERE fo.fatura_tipi = 'alis'
-  AND af.cari_id = ?
-  AND af.arsivlendi = 0
-  AND (af.fatura_tipi = 'normal' OR fo.kasadan_dus = 1)
+    SELECT
+        CASE WHEN af.fatura_tipi = 'iade' THEN 'alis_iade_odeme' ELSE 'alis_odeme' END AS tip,
+        fo.id AS fatura_id, fo.tarih,
+        fo.tutar AS tutar,
+        CASE
+            WHEN af.fatura_tipi = 'normal' THEN fo.tutar
+            WHEN af.fatura_tipi = 'iade' AND fo.kasadan_dus = 1 THEN fo.tutar
+            ELSE 0
+        END AS borc,
+        CASE
+            WHEN af.fatura_tipi = 'iade' THEN fo.tutar
+            ELSE 0
+        END AS alacak
+      FROM fatura_odemeleri fo
+      JOIN alis_faturalar af ON af.id = fo.fatura_id
+     WHERE fo.fatura_tipi = 'alis'
+       AND af.cari_id = ?
+       AND af.arsivlendi = 0
+       AND (af.fatura_tipi = 'normal' OR fo.kasadan_dus = 1)
 
-        UNION ALL
+    UNION ALL
 
-        SELECT
-            CASE WHEN f.fatura_tipi = 'iade' THEN 'satis_iade' ELSE 'satis' END AS tip,
-            f.id AS fatura_id, f.tarih,
-            COALESCE(SUM(d.adet * d.birim_fiyat), 0) AS tutar,
-            CASE WHEN f.fatura_tipi = 'iade' THEN 0 ELSE COALESCE(SUM(d.adet * d.birim_fiyat), 0) END AS borc,
-            CASE WHEN f.fatura_tipi = 'iade' THEN COALESCE(SUM(d.adet * d.birim_fiyat), 0) ELSE 0 END AS alacak
-          FROM satis_faturalar f
-          LEFT JOIN satis_fatura_detaylari d ON d.fatura_id = f.id
-         WHERE f.cari_id = ? AND f.arsivlendi = 0
-         GROUP BY f.id, f.tarih, f.fatura_tipi
+    SELECT
+        CASE WHEN f.fatura_tipi = 'iade' THEN 'satis_iade' ELSE 'satis' END AS tip,
+        f.id AS fatura_id, f.tarih,
+        COALESCE(SUM(d.adet * d.birim_fiyat), 0) AS tutar,
+        CASE WHEN f.fatura_tipi = 'iade' THEN 0 ELSE COALESCE(SUM(d.adet * d.birim_fiyat), 0) END AS borc,
+        CASE WHEN f.fatura_tipi = 'iade' THEN COALESCE(SUM(d.adet * d.birim_fiyat), 0) ELSE 0 END AS alacak
+      FROM satis_faturalar f
+      LEFT JOIN satis_fatura_detaylari d ON d.fatura_id = f.id
+     WHERE f.cari_id = ? AND f.arsivlendi = 0
+     GROUP BY f.id, f.tarih, f.fatura_tipi
 
-        UNION ALL
+    UNION ALL
 
-        SELECT
-            CASE WHEN sf.fatura_tipi = 'iade' THEN 'satis_iade_odeme' ELSE 'satis_tahsilat' END AS tip,
-            fo.id AS fatura_id, fo.tarih,
-            fo.tutar AS tutar,
-            CASE WHEN sf.fatura_tipi = 'iade' AND fo.kasadan_dus = 1 THEN fo.tutar ELSE 0 END AS borc,
-            CASE WHEN sf.fatura_tipi = 'iade' THEN 0 ELSE fo.tutar END AS alacak
-        FROM fatura_odemeleri fo
-        JOIN satis_faturalar sf ON sf.id = fo.fatura_id
-        WHERE fo.fatura_tipi = 'satis'
-        AND sf.cari_id = ?
-        AND sf.arsivlendi = 0
-        AND (sf.fatura_tipi = 'normal' OR fo.kasadan_dus = 1)
+    SELECT
+        CASE WHEN sf.fatura_tipi = 'iade' THEN 'satis_iade_odeme' ELSE 'satis_tahsilat' END AS tip,
+        fo.id AS fatura_id, fo.tarih,
+        fo.tutar AS tutar,
+        CASE
+            WHEN sf.fatura_tipi = 'iade' AND fo.kasadan_dus = 1 THEN fo.tutar
+            ELSE 0
+        END AS borc,
+        CASE
+            WHEN sf.fatura_tipi = 'normal' THEN fo.tutar
+            ELSE 0
+        END AS alacak
+      FROM fatura_odemeleri fo
+      JOIN satis_faturalar sf ON sf.id = fo.fatura_id
+     WHERE fo.fatura_tipi = 'satis'
+       AND sf.cari_id = ?
+       AND sf.arsivlendi = 0
+       AND (sf.fatura_tipi = 'normal' OR fo.kasadan_dus = 1)
 
-        ORDER BY tarih, tip, fatura_id`,
-        [cariId, cariId, cariId, cariId]
+    ORDER BY tarih, tip, fatura_id`,
+        [id, id, id, id]
     );
+
 
     let toplamBorc = 0;
     let toplamAlacak = 0;

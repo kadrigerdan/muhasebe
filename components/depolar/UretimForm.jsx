@@ -28,7 +28,7 @@ export default function UretimForm({ depolar, urunler }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label className="block font-medium mb-1">Depo *</label>
-          <select name="depo_id" required defaultValue={depolar.find(d => d.ad.includes('Kasap'))?.id || depolar[0]?.id} className="w-full border rounded px-3 py-2">
+          <select name="depo_id" required defaultValue={depolar.find(d => d.ad.includes('Kasap_Restoran'))?.id || depolar[0]?.id} className="w-full border rounded px-3 py-2">
             {depolar.map((d) => (<option key={d.id} value={d.id}>{d.ad}</option>))}
           </select>
         </div>

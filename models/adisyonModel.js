@@ -44,56 +44,130 @@ export async function adisyonAc(masaId) {
 }
 
 // Adisyona kalem ekle
-export async function adisyonKalemEkle(adisyonId, urunId, adet) {
+export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null) {
     const conn = await getConnection();
     try {
         await conn.beginTransaction();
 
         const [urun] = await conn.query(
-            'SELECT id, urun_adi, varsayilan_satis_fiyati FROM urunler WHERE id = ?',
+            `SELECT id, urun_adi, varsayilan_satis_fiyati, satis_birimi, standart_gram
+               FROM urunler
+              WHERE id = ?`,
             [urunId]
         );
         if (!urun) throw new Error('Ürün bulunamadı.');
 
         const birimFiyat = Number(urun.varsayilan_satis_fiyati);
+        const miktarAdet = Number(adet) > 0 ? Number(adet) : 1;
 
-        // Aynı ürün sepette ('secildi') var mı?
+        const girilenGram =
+            gramaj !== null && gramaj !== undefined && gramaj !== '' && Number(gramaj) > 0
+                ? Number(gramaj)
+                : null;
+
+        const efektifGram =
+            girilenGram ??
+            (urun.standart_gram ? Number(urun.standart_gram) * miktarAdet : null);
+
+        const birimGramliMi = ['kg', 'gr', 'gram'].includes(
+            String(urun.satis_birimi || '').toLowerCase()
+        );
+
+        let toplam;
+        if ((girilenGram || birimGramliMi) && efektifGram) {
+            toplam = Number(((efektifGram / 1000) * birimFiyat).toFixed(2));
+        } else {
+            toplam = Number((birimFiyat * miktarAdet).toFixed(2));
+        }
+
         const [mevcut] = await conn.query(
-            `SELECT id, adet FROM adisyon_kalemleri
-        WHERE adisyon_id = ? AND urun_id = ? AND mutfak_durum = 'secildi'
-        LIMIT 1`,
+            `SELECT id, adet, gram
+               FROM adisyon_kalemleri
+              WHERE adisyon_id = ?
+                AND urun_id = ?
+                AND mutfak_durum = 'secildi'
+              LIMIT 1`,
             [adisyonId, urunId]
         );
 
-        if (mevcut) {
-            // Adedi arttır
-            const yeniAdet = Number(mevcut.adet) + Number(adet);
-            const yeniToplam = birimFiyat * yeniAdet;
+        if (mevcut && !girilenGram) {
+            const yeniAdet = Number(mevcut.adet) + miktarAdet;
+            const yeniGram =
+                urun.standart_gram ? Number(urun.standart_gram) * yeniAdet : mevcut.gram;
+            const yeniToplam =
+                birimGramliMi && yeniGram
+                    ? Number(((yeniGram / 1000) * birimFiyat).toFixed(2))
+                    : Number((birimFiyat * yeniAdet).toFixed(2));
+
             await conn.query(
                 `UPDATE adisyon_kalemleri
-            SET adet = ?, toplam = ?
-          WHERE id = ?`,
-                [yeniAdet, yeniToplam, mevcut.id]
+                    SET adet = ?, gram = ?, toplam = ?
+                  WHERE id = ?`,
+                [yeniAdet, yeniGram, yeniToplam, mevcut.id]
             );
         } else {
-            // Yeni satır ekle
-            const toplam = birimFiyat * Number(adet);
             await conn.query(
                 `INSERT INTO adisyon_kalemleri
-           (adisyon_id, urun_id, adet, birim_fiyat, toplam, mutfak_durum)
-         VALUES (?, ?, ?, ?, ?,'secildi')`,
-                [adisyonId, urunId, adet, birimFiyat, toplam]
+                   (adisyon_id, urun_id, adet, gram, birim_fiyat, toplam, mutfak_durum)
+                 VALUES (?, ?, ?, ?, ?, ?, 'secildi')`,
+                [adisyonId, urunId, miktarAdet, efektifGram, birimFiyat, toplam]
             );
         }
 
-        // Adisyon toplamını güncelle
+        await conn.query(
+            `UPDATE adisyonlar
+                SET toplam = (SELECT COALESCE(SUM(toplam), 0)
+                                FROM adisyon_kalemleri
+                               WHERE adisyon_id = ?)
+              WHERE id = ?`,
+            [adisyonId, adisyonId]
+        );
+
+        await conn.commit();
+        return { ok: true };
+    } catch (err) {
+        await conn.rollback();
+        throw err;
+    } finally {
+        conn.release();
+    }
+}
+
+export async function adisyonKalemGramGuncelle(kalemId, yeniGram) {
+    const conn = await getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [kalem] = await conn.query(
+            `SELECT id, adisyon_id, birim_fiyat
+         FROM adisyon_kalemleri
+        WHERE id = ?`,
+            [kalemId]
+        );
+        if (!kalem) throw new Error('Kalem bulunamadı.');
+
+        const gramDegeri = Number(yeniGram);
+        if (!Number.isFinite(gramDegeri) || gramDegeri <= 0) {
+            throw new Error('Geçerli bir gramaj girin.');
+        }
+
+        const birimFiyat = Number(kalem.birim_fiyat);
+        const yeniToplam = Number(((gramDegeri / 1000) * birimFiyat).toFixed(2));
+
+        await conn.query(
+            `UPDATE adisyon_kalemleri
+          SET gram = ?, toplam = ?
+        WHERE id = ?`,
+            [gramDegeri, yeniToplam, kalemId]
+        );
+
         await conn.query(
             `UPDATE adisyonlar
           SET toplam = (SELECT COALESCE(SUM(toplam), 0)
                           FROM adisyon_kalemleri
                          WHERE adisyon_id = ?)
         WHERE id = ?`,
-            [adisyonId, adisyonId]
+            [kalem.adisyon_id, kalem.adisyon_id]
         );
 
         await conn.commit();
@@ -159,42 +233,39 @@ export async function adisyonKapat(adisyonId, kasaId, odemeYontemi) {
         if (!kalemler.length) throw new Error('Boş adisyon kapatılamaz.');
 
         const depoRows = await conn.query(
-            "SELECT id FROM depolar WHERE LOWER(ad) = 'restoran deposu' LIMIT 1"
+            "SELECT id FROM depolar WHERE LOWER(ad) = 'Kasap_Restoran Depo' LIMIT 1"
         );
-        const restoranDepoId = depoRows[0]?.id ?? null;
-        if (!restoranDepoId) {
-            throw new Error('Restoran Deposu bulunamadı.');
+        const kasap_restoranDepoId = depoRows[0]?.id ?? null;
+        if (!kasap_restoranDepoId) {
+            throw new Error('Kasap Restoran Deposu bulunamadı.');
         }
 
         // Stok düş
         for (const k of kalemler) {
-            const miktar = Number(k.adet ?? 0);
+            const miktar = Number(k.gram ?? k.adet ?? 0) / 1000;  // gram → kg
             const aciklama = `Masa satışı #${adisyonId}`;
 
             await conn.query(
                 `INSERT INTO stok_hareketleri
            (urun_id, depo_id, tip, miktar, aciklama, kaynak, kaynak_id, tarih)
          VALUES (?, ?, 'cikis', ?, ?, 'satis_fatura', ?, CURDATE())`,
-                [k.urun_id, restoranDepoId, miktar, aciklama, adisyonId]
+                [k.urun_id, kasap_restoranDepoId, miktar, aciklama, adisyonId]
             );
 
             const sonuc = await conn.query(
                 `UPDATE urun_stok
                     SET stok = stok - ?
                   WHERE urun_id = ? AND depo_id = ?`,
-                [miktar, k.urun_id, restoranDepoId]
+                [miktar, k.urun_id, kasap_restoranDepoId]
             );
 
             if (!sonuc.affectedRows) {
                 throw new Error(
-                    `Stok düşülemedi: urun_id=${k.urun_id}, depo_id=${restoranDepoId}, miktar=${miktar}`
+                    `Stok düşülemedi: urun_id=${k.urun_id}, depo_id=${kasap_restoranDepoId}, miktar=${miktar}`
                 );
             }
 
-            await conn.query(
-                'UPDATE urunler SET stok = stok - ? WHERE id = ?',
-                [miktar, k.urun_id]
-            );
+
         }
 
         // Kasa hareketi
@@ -329,8 +400,8 @@ export async function adisyonIptal(id, sebep = 'musteri_iptal') {
             );
 
             await conn.query(
-                'UPDATE urunler SET stok = stok - ? WHERE id = ?',
-                [k.adet, k.urun_id]
+                'UPDATE urun_stok SET stok = stok - ? WHERE urun_id = ? AND depo_id = ?',
+                [miktar, k.urun_id, depoId]
             );
         }
 
@@ -496,8 +567,8 @@ export async function mutfakIptal(kalemId) {
         );
 
         await conn.query(
-            'UPDATE urunler SET stok = stok - ? WHERE id = ?',
-            [kalem.adet, kalem.urun_id]
+            'UPDATE urun_stok SET stok = stok - ? WHERE urun_id = ? AND depo_id = ?',
+            [kalem.adet, kalem.urun_id, depoId]
         );
 
         await conn.query('DELETE FROM adisyon_kalemleri WHERE id = ?', [kalemId]);

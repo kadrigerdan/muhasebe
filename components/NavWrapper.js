@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import Nav from './Nav';
 
 // Nav'ın gizleneceği sayfalar
-const GIZLI_SAYFALAR = ['/restoran', '/mutfak'];
+const GIZLI_SAYFALAR = ['/kasap_restoran', '/mutfak'];
 
 export default function NavWrapper({ kullanici }) {
   const path = usePathname();

@@ -8,6 +8,7 @@ import {
   mutfagaGonderAction,
   adisyonIptalAction,
   adisyonKalemAdetAction,
+  adisyonKalemGramAction,
 } from '@/actions/adisyonActions';
 import { paraFormat } from '@/lib/format';
 
@@ -59,7 +60,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
         setHata(res.error);
         setOdemeAcik(false);
       } else {
-        router.push('/restoran');
+        router.push('/kasap_restoran');
         router.refresh();
       }
     });
@@ -80,7 +81,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
         if (res.fire_adet > 0) {
           alert(`İptal edildi. ${res.fire_adet} kalem fire kaydedildi.`);
         }
-        router.push('/restoran');
+        router.push('/kasap_restoran');
         router.refresh();
       }
     });
@@ -201,33 +202,54 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                 </td>
                 <td className="p-2">
                   <div className="flex items-center justify-center gap-1">
-                    <button
-                      onClick={() => {
-                        startAdet(async () => {
-                          const res = await adisyonKalemAdetAction(k.id, Number(k.adet) - 1);
-                          if (res?.error) setHata(res.error);
-                          else router.refresh();
-                        });
-                      }}
-                      disabled={adetPending}
-                      className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
-                    >
-                      −
-                    </button>
-                    <span className="font-bold w-6 text-center">{String(k.adet)}</span>
-                    <button
-                      onClick={() => {
-                        startAdet(async () => {
-                          const res = await adisyonKalemAdetAction(k.id, Number(k.adet) + 1);
-                          if (res?.error) setHata(res.error);
-                          else router.refresh();
-                        });
-                      }}
-                      disabled={adetPending}
-                      className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
-                    >
-                      +
-                    </button>
+                    {(() => {
+                      const gramajli = k.gram != null && Number(k.gram) > 0;
+                      const adimGram = 10;
+
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              startAdet(async () => {
+                                const res = gramajli
+                                  ? await adisyonKalemGramAction(k.id, Number(k.gram) - adimGram)
+                                  : await adisyonKalemAdetAction(k.id, Number(k.adet) - 1);
+
+                                if (res?.error) setHata(res.error);
+                                else router.refresh();
+                              });
+                            }}
+                            disabled={adetPending}
+                            className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
+                          >
+                            −
+                          </button>
+
+                          <span className="font-bold min-w-12 text-center text-xs sm:text-sm">
+                            {gramajli ? `${Number(k.gram)}g` : String(k.adet)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              startAdet(async () => {
+                                const res = gramajli
+                                  ? await adisyonKalemGramAction(k.id, Number(k.gram) + adimGram)
+                                  : await adisyonKalemAdetAction(k.id, Number(k.adet) + 1);
+
+                                if (res?.error) setHata(res.error);
+                                else router.refresh();
+                              });
+                            }}
+                            disabled={adetPending}
+                            className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
+                          >
+                            +
+                          </button>
+                        </>
+                      );
+                    })()}
                   </div>
                 </td>
                 <td className="p-2 text-right font-medium">

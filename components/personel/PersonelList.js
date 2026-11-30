@@ -9,11 +9,11 @@ export default function PersonelList({ personel }) {
       <table className="w-full border-collapse border text-sm sm:text-xs ">
         <thead className="bg-gray-100">
           <tr>
-            <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-left">Ad Soyad</th>
-            <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-left ">Görev</th>
-            <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-left">Departman</th>
-            <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center ">Telefon</th>
-            <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-right w-20 sm:w-24">Maaş</th>
+            <th className="border px-1 py-1 sm:px-2 sm:py-2 text-left">Ad Soyad</th>
+            <th className="border px-1 py-1 sm:px-2 sm:py-2 text-left ">Görev</th>
+            <th className="border px-1 py-1 sm:px-2 sm:py-2 text-left">Departman</th>
+            <th className="border px-1 py-1 sm:px-2 sm:py-2 text-center ">Telefon</th>
+            <th className="border px-1 py-1 sm:px-2 sm:py-2 text-right w-20 sm:w-24">Maaş</th>
             <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center ">İşe Giriş</th>
             <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center w-16">Durum</th>
             <th className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center ">İşlem</th>
@@ -29,11 +29,11 @@ export default function PersonelList({ personel }) {
           )}
           {personel.map((p) => (
             <tr key={String(p.id)}>
-              <td className="border px-1 py-0.5 sm:px-2 sm:py-1 font-medium truncate" title={`${p.ad} ${p.soyad}`}>
+              <td className="border px-1 py-1 sm:px-2 sm:py-2 font-medium truncate" title={`${p.ad} ${p.soyad}`}>
                 {p.ad} {p.soyad}
               </td>
-              <td className="border px-1 py-0.5 sm:px-2 sm:py-1 ">{p.gorev ?? '-'}</td>
-              <td className="border px-1 py-0.5 sm:px-2 sm:py-1 ">{p.departman ?? '-'}</td>
+              <td className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center ">{p.gorev ?? '-'}</td>
+              <td className="border px-1 py-0.5 sm:px-2 sm:py-1 text-center">{p.departman ?? '-'}</td>
               <td className="border px-1 py-0.5 sm:px-2 sm:py-1  text-center">{p.telefon ?? '-'}</td>
               <td className="border px-1 py-0.5 sm:px-2 sm:py-1 text-right whitespace-nowrap">
                 {paraFormat(p.maas)} ₺

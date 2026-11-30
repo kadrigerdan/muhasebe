@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { adisyonGetir } from '@/models/adisyonModel';
 import { ayarlariGetir } from '@/models/ayarlarModel';
-import FisYazdirButonu from '@/components/restoran/FisYazdirButonu';
+import FisYazdirButonu from '@/components/kasap_restoran/FisYazdirButonu';
 
 export const dynamic = 'force-dynamic';
 
@@ -156,7 +156,7 @@ export default async function FisPage({ params }) {
       <div className="bg-gray-100 min-h-screen">
         <div className="print-hide p-4 bg-white border-b flex justify-between items-center">
           <a
-            href={`/restoran/${id}`}
+            href={`/kasap_restoran/${id}`}
             className="text-blue-600 hover:underline"
           >
             ← Masaya Dön

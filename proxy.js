@@ -7,7 +7,7 @@ const SECRET = new TextEncoder().encode(
 
 const COOKIE_ADI = 'oturum';
 const ACIK_SAYFALAR = ['/giris'];
-const PERSONEL_SAYFALAR = ['/restoran', '/mutfak', '/profil'];
+const PERSONEL_SAYFALAR = ['/kasap_restoran', '/mutfak', '/profil'];
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
@@ -58,7 +58,7 @@ export async function proxy(request) {
 
   if (oturum && pathname === '/giris') {
     const url = request.nextUrl.clone();
-    url.pathname = oturum.rol === 'personel' ? '/restoran' : '/';
+    url.pathname = oturum.rol === 'personel' ? '/kasap_restoran' : '/';
     return NextResponse.redirect(url);
   }
 
@@ -68,7 +68,7 @@ export async function proxy(request) {
     );
     if (!izinliMi) {
       const url = request.nextUrl.clone();
-      url.pathname = '/restoran';
+      url.pathname = '/kasap_restoran';
       return NextResponse.redirect(url);
     }
   }

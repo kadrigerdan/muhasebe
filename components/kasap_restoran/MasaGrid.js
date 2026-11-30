@@ -30,7 +30,7 @@ export default function MasaGrid({ masalar }) {
       setYukleniyor(null);
       return;
     }
-    router.push(`/restoran/${res.adisyon_id}`);
+    router.push(`/kasap_restoran/${res.adisyon_id}`);
   }
 
   return (

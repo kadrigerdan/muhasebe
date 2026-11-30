@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { mutfakBekleyenler, adisyonOzet } from '@/models/adisyonModel';
-import MutfakMasaKart from '@/components/restoran/MutfakMasaKart';
-import MutfakAutoRefresh from '@/components/restoran/MutfakAutoRefresh';
+import MutfakMasaKart from '@/components/kasap_restoran/MutfakMasaKart';
+import MutfakAutoRefresh from '@/components/kasap_restoran/MutfakAutoRefresh';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +47,7 @@ export default async function MutfakPage() {
 
         <div className="flex gap-6 items-center">
           <Link
-            href="/restoran"
+            href="/kasap_restoran"
             className="bg-gray-600 text-white px-3 py-2 rounded hover:bg-gray-700 text-sm"
           >
             🍽️ Masalar

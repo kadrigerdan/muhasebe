@@ -71,7 +71,7 @@ export default function UrunForm({ initial, onSuccess }) {
             Stok bu seviyeye düşünce uyarı verir
           </div>
         </div>
-        {/* {!initial && (
+        {!initial && (
           <div>
             <label className="block font-medium mb-1">Başlangıç Stoğu</label>
             <input type="number" name="stok" min="0" step="1"
@@ -81,7 +81,7 @@ export default function UrunForm({ initial, onSuccess }) {
               Hammadde için başlangıç miktarı. Satış ürünleri için 0 bırakın.
             </div>
           </div>
-        )} */}
+        )}
         <div className="flex items-end">
           <label className="flex items-center gap-2">
             <input type="checkbox" name="durum"

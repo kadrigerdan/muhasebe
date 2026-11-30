@@ -49,9 +49,9 @@ export async function girisAction(prevState, formData) {
     return { error: 'Giriş yapılamadı.' };
   }
 
-  // Personel → her zaman /restoran
+  // Personel → her zaman /kasap_restoran
   if (rol === 'personel') {
-    redirect('/restoran');
+    redirect('/kasap_restoran');
   }
 
   // Admin → donus varsa orası, yoksa ana sayfa

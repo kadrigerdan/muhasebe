@@ -13,12 +13,18 @@ export async function tumUrunler({ arama, durum } = {}) {
     params.push(durum ? 1 : 0);
   }
   return await query(
-    `SELECT id, urun_adi, tip, kritik_seviye,
-            varsayilan_alis_fiyati, varsayilan_satis_fiyati,
-            durum, stok, created_at
-       FROM urunler
-      WHERE ${sartlar.join(' AND ')}
-      ORDER BY tip, urun_adi`,
+    `SELECT u.id, u.urun_adi, u.tip, u.kritik_seviye,
+            u.varsayilan_alis_fiyati, u.varsayilan_satis_fiyati,
+            u.durum,
+            COALESCE(SUM(us.stok), 0) AS stok,
+            u.created_at
+       FROM urunler u
+       LEFT JOIN urun_stok us ON us.urun_id = u.id
+      WHERE 1=1
+      GROUP BY u.id, u.urun_adi, u.tip, u.kritik_seviye,
+               u.varsayilan_alis_fiyati, u.varsayilan_satis_fiyati,
+               u.durum, u.created_at
+      ORDER BY u.tip, u.urun_adi`,
     params
   );
 }
@@ -29,18 +35,19 @@ export async function urunGetir(id) {
 }
 
 export async function urunOlustur(veri) {
-  const res = await query(
-    `INSERT INTO urunler 
-       (urun_adi, tip, kritik_seviye, varsayilan_alis_fiyati, varsayilan_satis_fiyati, durum, stok)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      veri.urun_adi, veri.tip ?? 'hammadde',
-      veri.kritik_seviye ?? null,
-      veri.varsayilan_alis_fiyati ?? 0,
-      veri.varsayilan_satis_fiyati ?? 0,
-      veri.durum ?? 1,
-      veri.stok ?? 0,
-    ]
+  const res = await conn.query(
+    `INSERT INTO urunler (urun_adi, tip, kritik_seviye,
+                        varsayilan_alis_fiyati, varsayilan_satis_fiyati, durum)
+   VALUES (?, ?, ?, ?, ?, ?)`,
+    [veri.urun_adi, veri.tip ?? 'hammadde', veri.kritik_seviye ?? null,
+    veri.varsayilan_alis_fiyati ?? 0, veri.varsayilan_satis_fiyati ?? 0,
+    veri.durum ?? 1]
+  );
+  // İsteğe bağlı: varsayılan depoya 0 stok satırı
+  await conn.query(
+    `INSERT INTO urun_stok (urun_id, depo_id, stok) 
+     VALUES (?, ?, 0)`,
+    [res.insertId, veri.depo_id ?? 1]
   );
   const urunId = Number(res.insertId);
 
@@ -48,9 +55,9 @@ export async function urunOlustur(veri) {
   if (veri.stok && Number(veri.stok) > 0) {
     await query(
       `INSERT INTO urun_stok (urun_id, depo_id, stok) 
-             VALUES (?, 1, ?) 
-             ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
-      [urunId, veri.stok]
+       VALUES (?, ?, ?) 
+       ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
+      [urunId, depo_id, veri.stok]
     );
   }
 
@@ -59,19 +66,23 @@ export async function urunOlustur(veri) {
 
 export async function urunGuncelleDB(id, veri) {
   // Mevcut stoğu al
-  const eski = await query('SELECT stok FROM urunler WHERE id = ?', [id]);
+  const eski = await query('SELECT stok FROM urun_stok WHERE id = ?', [id]);
   const eskiStok = Number(eski[0]?.stok ?? 0);
 
   const res = await query(
     `UPDATE urunler
-        SET urun_adi = ?, tip = ?, kritik_seviye = ?, 
-            varsayilan_alis_fiyati = ?, varsayilan_satis_fiyati = ?, 
-            durum = ?, stok = ?
-      WHERE id = ?`,
+      SET urun_adi = ?, tip = ?, kritik_seviye = ?,
+          varsayilan_alis_fiyati = ?, varsayilan_satis_fiyati = ?,
+          durum = ?
+    WHERE id = ?`,
     [
-      veri.urun_adi, veri.tip, veri.kritik_seviye ?? null,
-      veri.varsayilan_alis_fiyati ?? 0, veri.varsayilan_satis_fiyati ?? 0,
-      veri.durum ?? 1, veri.stok ?? 0, id,
+      veri.urun_adi,
+      veri.tip,
+      veri.kritik_seviye ?? null,
+      veri.varsayilan_alis_fiyati ?? 0,
+      veri.varsayilan_satis_fiyati ?? 0,
+      veri.durum ?? 1,
+      id,
     ]
   );
 
@@ -81,9 +92,9 @@ export async function urunGuncelleDB(id, veri) {
   if (fark !== 0) {
     await query(
       `INSERT INTO urun_stok (urun_id, depo_id, stok) 
-             VALUES (?, 1, ?) 
+             VALUES (?,?, ?) 
              ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
-      [id, fark]
+      [id, depo_id, fark]
     );
   }
 

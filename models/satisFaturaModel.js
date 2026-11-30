@@ -73,12 +73,18 @@ export async function satisFaturaGetir(id) {
     if (!rows.length) return null;
 
     const fatura = rows[0];
+    const depoId = Number(fatura?.depo_id ?? 0);
+    const faturaId = Number(id);
+
     fatura.kalemler = await query(
-        `SELECT d.*, u.urun_adi, u.stok
-           FROM satis_fatura_detaylari d
-           JOIN urunler u ON u.id = d.urun_id
-          WHERE d.fatura_id = ?`,
-        [id]
+        `SELECT d.*, u.urun_adi,
+          COALESCE(us.stok, 0) AS stok
+     FROM satis_fatura_detaylari d
+     JOIN urunler u ON u.id = d.urun_id
+     LEFT JOIN urun_stok us
+       ON us.urun_id = u.id AND us.depo_id = ?
+    WHERE d.fatura_id = ?`,
+        [depoId, faturaId]
     );
 
     fatura.toplam = fatura.kalemler.reduce(
