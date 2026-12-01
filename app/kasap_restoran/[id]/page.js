@@ -45,9 +45,9 @@ export default async function SiparisSayfasi({ params }) {
   const sure = Math.floor((Date.now() - acilis.getTime()) / 60000);
 
   return (
-    <div className="p-2 max-w-5xl mx-2 space-y-6">
+    <div className="min-w-0 w-full p-2  mx-4 space-y-6">
       {/* Üst Başlık */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex items-center justify-between mx-2 flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold">
             {adisyon.masa_ad}
@@ -60,7 +60,7 @@ export default async function SiparisSayfasi({ params }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex flex-wrap mx-4 gap-6 items-center">
           <Link
             href={`/kasap_restoran/${adisyon.id}/yazdir`}
             className="bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700 text-sm font-medium"

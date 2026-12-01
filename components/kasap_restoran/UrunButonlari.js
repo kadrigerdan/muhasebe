@@ -58,7 +58,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-4 lg:grid-cols-6 gap-2">
+      <div className="grid grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-4 lg:grid-cols-5 gap-6 mx-2">
         {urunler.map((u) => {
           const stok = Number(typeof u.urun_stok === 'object' && u.urun_stok !== null
             ? u.urun_stok.stok
@@ -79,7 +79,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   }`}
               >
                 <div className="font-bold text-sm mb-1">{u.urun_adi}</div>
-                <div className="text-lg font-bold text-blue-700">
+                <div className="text-lg font-bold text-blue-600">
                   {paraFormat(u.varsayilan_satis_fiyati)} ₺
                 </div>
                 <div

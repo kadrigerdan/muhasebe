@@ -34,47 +34,52 @@ export async function urunGetir(id) {
   return rows[0] ?? null;
 }
 
+
+
+
 export async function urunOlustur(veri) {
-  const res = await conn.query(
+  const hedefDepo = Number(veri.depo_id) || 1;
+  const baslangicStok =
+    veri.stok !== null && veri.stok !== undefined && Number.isFinite(Number(veri.stok))
+      ? Number(veri.stok)
+      : 0;
+
+  const res = await query(
     `INSERT INTO urunler (urun_adi, tip, kritik_seviye,
                         varsayilan_alis_fiyati, varsayilan_satis_fiyati, durum)
-   VALUES (?, ?, ?, ?, ?, ?)`,
-    [veri.urun_adi, veri.tip ?? 'hammadde', veri.kritik_seviye ?? null,
-    veri.varsayilan_alis_fiyati ?? 0, veri.varsayilan_satis_fiyati ?? 0,
-    veri.durum ?? 1]
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      veri.urun_adi,
+      veri.tip ?? 'hammadde',
+      veri.kritik_seviye ?? null,
+      veri.varsayilan_alis_fiyati ?? 0,
+      veri.varsayilan_satis_fiyati ?? 0,
+      veri.durum ?? 1,
+    ]
   );
-  // İsteğe bağlı: varsayılan depoya 0 stok satırı
-  await conn.query(
-    `INSERT INTO urun_stok (urun_id, depo_id, stok) 
-     VALUES (?, ?, 0)`,
-    [res.insertId, veri.depo_id ?? 1]
-  );
+
   const urunId = Number(res.insertId);
 
-  // YENİ: Başlangıç stoğu varsa varsayılan depoya (1 = Kasap Deposu) ekle
-  if (veri.stok && Number(veri.stok) > 0) {
-    await query(
-      `INSERT INTO urun_stok (urun_id, depo_id, stok) 
-       VALUES (?, ?, ?) 
-       ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
-      [urunId, depo_id, veri.stok]
-    );
-  }
+  await query(
+    `INSERT INTO urun_stok (urun_id, depo_id, stok)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
+    [urunId, hedefDepo, baslangicStok]
+  );
 
   return urunId;
 }
 
 export async function urunGuncelleDB(id, veri) {
-  // Mevcut stoğu al
-  const eski = await query('SELECT stok FROM urun_stok WHERE id = ?', [id]);
-  const eskiStok = Number(eski[0]?.stok ?? 0);
-
   const res = await query(
     `UPDATE urunler
-      SET urun_adi = ?, tip = ?, kritik_seviye = ?,
-          varsayilan_alis_fiyati = ?, varsayilan_satis_fiyati = ?,
-          durum = ?
-    WHERE id = ?`,
+        SET urun_adi = ?,
+            tip = ?,
+            kritik_seviye = ?,
+            varsayilan_alis_fiyati = ?,
+            varsayilan_satis_fiyati = ?,
+            durum = ?
+      WHERE id = ?`,
     [
       veri.urun_adi,
       veri.tip,
@@ -86,25 +91,34 @@ export async function urunGuncelleDB(id, veri) {
     ]
   );
 
-  // YENİ: Stok değiştiyse farkı depoya yansıt (1 = Kasap Deposu)
-  const yeniStok = Number(veri.stok ?? 0);
-  const fark = yeniStok - eskiStok;
-  if (fark !== 0) {
-    await query(
-      `INSERT INTO urun_stok (urun_id, depo_id, stok) 
-             VALUES (?,?, ?) 
-             ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
-      [id, depo_id, fark]
+  if (veri.stok !== null && veri.stok !== undefined && Number.isFinite(Number(veri.stok))) {
+    const hedefDepo = Number(veri.depo_id) || 1;
+    const yeniStok = Number(veri.stok);
+
+    const eski = await query(
+      `SELECT stok
+         FROM urun_stok
+        WHERE urun_id = ? AND depo_id = ?
+        LIMIT 1`,
+      [id, hedefDepo]
     );
+    const eskiStok = Number(eski[0]?.stok ?? 0);
+    const fark = yeniStok - eskiStok;
+
+    if (fark !== 0) {
+      await query(
+        `INSERT INTO urun_stok (urun_id, depo_id, stok)
+         VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
+        [id, hedefDepo, fark]
+      );
+    }
   }
 
   return Number(res.affectedRows);
 }
 
-export async function urunSilDB(id) {
-  const res = await query('DELETE FROM urunler WHERE id = ?', [id]);
-  return Number(res.affectedRows);
-}
+
 
 // Stok değeri hesabı için ek
 export async function urunOzet() {
@@ -126,4 +140,9 @@ export async function urunOzet() {
             ), 0) AS stok_degeri_satis
     `);
   return rows[0];
+}
+
+export async function urunSilDB(id) {
+  const res = await query('DELETE FROM urunler WHERE id = ?', [id]);
+  return Number(res.affectedRows);
 }

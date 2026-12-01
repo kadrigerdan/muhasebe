@@ -111,7 +111,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 mx-2">
       {/* Masa İptal Butonu — en üstte */}
       <div className="flex justify-end">
         <button

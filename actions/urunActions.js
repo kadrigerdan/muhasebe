@@ -6,7 +6,10 @@ import {
 } from '@/models/urunModel';
 
 function formVerisiniAl(formData) {
-    const kritikRaw = formData.get('kritik_seviye');   // ← dışarıda değişken
+    const kritikRaw = formData.get('kritik_seviye');
+    const stokRaw = formData.get('stok');
+    const depoRaw = formData.get('depo_id');
+
     return {
         urun_adi: formData.get('urun_adi')?.trim(),
         tip: formData.get('tip') || 'hammadde',
@@ -14,7 +17,8 @@ function formVerisiniAl(formData) {
         varsayilan_alis_fiyati: Number(formData.get('varsayilan_alis_fiyati')) || 0,
         varsayilan_satis_fiyati: Number(formData.get('varsayilan_satis_fiyati')) || 0,
         durum: formData.get('durum') === 'on' ? 1 : 0,
-        stok: Number(formData.get('stok')) || 0,
+        stok: stokRaw === '' || stokRaw === null ? null : Number(stokRaw),
+        depo_id: depoRaw === '' || depoRaw === null ? 1 : (Number(depoRaw) || 1),
     };
 }
 
@@ -23,7 +27,7 @@ export async function urunEkleAction(prevState, formData) {
     if (!veri.urun_adi) return { error: 'Ürün adı zorunludur.' };
 
     try {
-        await urunOlustur(veri);   // ← stok: 0 silindi, veri içindeki stok kullanılsın
+        await urunOlustur(veri);
         revalidatePath('/urunler');
         revalidatePath('/stok');
     } catch (err) {
