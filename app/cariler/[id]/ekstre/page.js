@@ -2,12 +2,22 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { cariGetir, cariEkstre } from '@/models/cariModel';
 import { paraFormat } from '@/lib/format';
+import { redirect } from 'next/navigation';
+import { oturumAl } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function CariEkstrePage({ params }) {
+
+  const oturum = await oturumAl();
+
+  if (!oturum || !['admin', 'personel'].includes(oturum.rol)) {
+    redirect('/');
+  }
+
   const p = await params;
   const id = Number(p.id);
+
   if (!id || Number.isNaN(id)) notFound();
 
   const cari = await cariGetir(id);

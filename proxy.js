@@ -7,7 +7,7 @@ const SECRET = new TextEncoder().encode(
 
 const COOKIE_ADI = 'oturum';
 const ACIK_SAYFALAR = ['/giris'];
-const PERSONEL_SAYFALAR = ['/kasap_restoran', '/mutfak', '/profil'];
+const PERSONEL_SAYFALAR = ['/kasap_restoran', '/mutfak', '/cariler', '/profil'];
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;

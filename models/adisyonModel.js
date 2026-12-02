@@ -233,7 +233,7 @@ export async function adisyonKapat(adisyonId, kasaId, odemeYontemi) {
         if (!kalemler.length) throw new Error('Boş adisyon kapatılamaz.');
 
         const depoRows = await conn.query(
-            "SELECT id FROM depolar WHERE LOWER(ad) = 'Kasap_Restoran Depo' LIMIT 1"
+            `SELECT id FROM depolar WHERE LOWER(ad) LIKE '%kasap_restoran%' LIMIT 1`
         );
         const kasap_restoranDepoId = depoRows[0]?.id ?? null;
         if (!kasap_restoranDepoId) {
@@ -241,31 +241,41 @@ export async function adisyonKapat(adisyonId, kasaId, odemeYontemi) {
         }
 
         // Stok düş
+        const kasapRestoranDepoId = depoRows[0]?.id ?? null;
+        if (!kasapRestoranDepoId) {
+            throw new Error('Kasap Restoran Deposu bulunamadı.');
+        }
+
+        // Stok düş
         for (const k of kalemler) {
-            const miktar = Number(k.gram ?? k.adet ?? 0) / 1000;  // gram → kg
+            const gramDegeri = Number(k.gram ?? 0);
+            const adetDegeri = Number(k.adet ?? 0);
+
+            // Gramaj varsa kg'a çevir (gram / 1000), yoksa adet üzerinden düş
+            const miktar = gramDegeri > 0 ? gramDegeri / 1000 : adetDegeri;
+            if (miktar <= 0) continue;
+
             const aciklama = `Masa satışı #${adisyonId}`;
 
             await conn.query(
                 `INSERT INTO stok_hareketleri
            (urun_id, depo_id, tip, miktar, aciklama, kaynak, kaynak_id, tarih)
          VALUES (?, ?, 'cikis', ?, ?, 'satis_fatura', ?, CURDATE())`,
-                [k.urun_id, kasap_restoranDepoId, miktar, aciklama, adisyonId]
+                [k.urun_id, kasapRestoranDepoId, miktar, aciklama, adisyonId]
             );
 
             const sonuc = await conn.query(
                 `UPDATE urun_stok
-                    SET stok = stok - ?
-                  WHERE urun_id = ? AND depo_id = ?`,
-                [miktar, k.urun_id, kasap_restoranDepoId]
+            SET stok = stok - ?
+          WHERE urun_id = ? AND depo_id = ?`,
+                [miktar, k.urun_id, kasapRestoranDepoId]
             );
 
             if (!sonuc.affectedRows) {
                 throw new Error(
-                    `Stok düşülemedi: urun_id=${k.urun_id}, depo_id=${kasap_restoranDepoId}, miktar=${miktar}`
+                    `Stok düşülemedi: urun_id=${k.urun_id}, depo_id=${kasapRestoranDepoId}, miktar=${miktar}`
                 );
             }
-
-
         }
 
         // Kasa hareketi

@@ -7,19 +7,16 @@ import {
 
 function formVerisiniAl(formData) {
     const kritikRaw = formData.get('kritik_seviye');
-    const stokRaw = formData.get('stok');
-    const depoRaw = formData.get('depo_id');
-
+    const kategoriRaw = formData.get('kategori');
     return {
         urun_adi: formData.get('urun_adi')?.trim(),
         tip: formData.get('tip') || 'hammadde',
+        kategori: kategoriRaw ? String(kategoriRaw).trim() : null,
         kritik_seviye: kritikRaw === '' || kritikRaw === null ? null : Number(kritikRaw),
         varsayilan_alis_fiyati: Number(formData.get('varsayilan_alis_fiyati')) || 0,
         varsayilan_satis_fiyati: Number(formData.get('varsayilan_satis_fiyati')) || 0,
         durum: formData.get('durum') === 'on' ? 1 : 0,
-        stok: stokRaw === '' || stokRaw === null ? null : Number(stokRaw),
-        depo_id: depoRaw === '' || depoRaw === null ? 1 : (Number(depoRaw) || 1),
-    };
+    }
 }
 
 export async function urunEkleAction(prevState, formData) {

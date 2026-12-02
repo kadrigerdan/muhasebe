@@ -37,12 +37,27 @@ export async function urunGetir(id) {
 
 
 
-export async function urunOlustur(veri) {
-  const hedefDepo = Number(veri.depo_id) || 1;
-  const baslangicStok =
-    veri.stok !== null && veri.stok !== undefined && Number.isFinite(Number(veri.stok))
-      ? Number(veri.stok)
-      : 0;
+// urunModel.js
+export async function urunOlustur(veri = {}) {
+  const KASAP_RESTORAN_DEPO_ID = 2; // kasap_restoran deposunun gerçek id değeriyle eşleştir
+  const MERKEZ_DEPO_ID = 1;         // Merkez Depo id değeri
+
+  const tipNorm = String(veri.tip ?? '').toLocaleLowerCase('tr-TR').trim();
+  const kategoriNorm = String(veri.kategori ?? '').toLocaleLowerCase('tr-TR').trim();
+  const adNorm = String(veri.urun_adi ?? '').toLocaleLowerCase('tr-TR').trim();
+
+  const etMi =
+    tipNorm === 'et' ||
+    kategoriNorm === 'et' ||
+    kategoriNorm.includes('et') ||
+    adNorm.includes('karkas');
+
+  const hedefDepoId =
+    veri.depo_id != null && veri.depo_id !== ''
+      ? Number(veri.depo_id)
+      : etMi
+        ? KASAP_RESTORAN_DEPO_ID
+        : MERKEZ_DEPO_ID;
 
   const res = await query(
     `INSERT INTO urunler (urun_adi, tip, kritik_seviye,
@@ -62,9 +77,9 @@ export async function urunOlustur(veri) {
 
   await query(
     `INSERT INTO urun_stok (urun_id, depo_id, stok)
-     VALUES (?, ?, ?)
-     ON DUPLICATE KEY UPDATE stok = stok + VALUES(stok)`,
-    [urunId, hedefDepo, baslangicStok]
+     VALUES (?, ?, 0)
+     ON DUPLICATE KEY UPDATE stok = stok`,
+    [urunId, hedefDepoId]
   );
 
   return urunId;

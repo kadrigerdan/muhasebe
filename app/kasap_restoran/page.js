@@ -48,12 +48,20 @@ export default async function KasapRestoranPage() {
         </div>
 
         <div className="flex gap-2 items-center">
+
           <Link
             href="/mutfak"
             className="bg-orange-600 text-white px-3 py-2 rounded hover:bg-orange-700 text-sm"
           >
             🍳 Mutfak
           </Link>
+          <Link
+            href="/cariler"
+            className="bg-yellow-600 text-white px-3 py-2 rounded hover:bg-orange-700 text-sm"
+          >
+            👤 Cariler
+          </Link>
+
           <a
             href="/cikis"
             className="bg-red-100 text-red-700 px-3 py-2 rounded hover:bg-red-200 text-sm"

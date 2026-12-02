@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cikisAction } from '@/actions/authActions';
 
-// Admin her şeyi görür
+// Admin her sayfayı görür
 const adminLinkler = [
   { href: '/', label: '🏠 Ana Sayfa' },
   { href: '/kasa', label: '💰 Kasa' },
@@ -25,6 +25,7 @@ const adminLinkler = [
 
 // Personel sadece bunları görür
 const personelLinkler = [
+  { href: '/cariler', label: '👤 Cariler' },
   { href: '/kasap_restoran', label: '🍽️ Kasap Restoran' },
   { href: '/mutfak', label: '🍳 Mutfak' },
 ];
@@ -43,21 +44,22 @@ export default function Nav({ kullanici }) {
   const path = usePathname();
 
   const linkler =
-    kullanici?.rol === 'admin' ? adminLinkler : personelLinkler;
+    kullanici?.rol === 'admin'
+      ? adminLinkler
+      : personelLinkler;
 
   return (
-    <nav className="sticky top-0 z-40 border rounded-md mx-3 py-1 mt-4
+    <nav className="sticky top-0 z-40 border border-gray-300 rounded-md mx-3 py-1 mt-4
      bg-white/95 dark:bg-gray-900/95 backdrop-blur ">
       <div className="flex flex-wrap justify-center md:gap-2.5 p-1">
         {linkler.map((l) => {
           const { icon, text } = ikonAyir(l.label);
-          const aktif =
-            l.href === '/' ? path === '/' : path.startsWith(l.href);
+          const aktif = l.href === '/' ? path === '/' : path.startsWith(l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`flex flex-col items-center gap-0.5 py-1.5 px-2 rounded text-xs leading-tight transition ${aktif ? 'bg-blue-600 text-white' : 'hover:bg-slate-200'
+              className={`flex flex-col items-center gap-0.5 py-1.5 px-2 rounded text-xs leading-tight transition ${aktif ? 'bg-blue-400 text-white' : 'hover:bg-slate-200'
                 }`}
             >
               <span className="text-lg leading-none">{icon}</span>
