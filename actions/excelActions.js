@@ -31,8 +31,8 @@ export async function satisFaturalariExcelAction() {
           f.durum === 'odendi'
             ? 'Ödendi'
             : f.durum === 'kismi'
-            ? 'Kısmi'
-            : 'Ödenmedi',
+              ? 'Kısmi'
+              : 'Ödenmedi',
       };
     });
 
@@ -76,8 +76,8 @@ export async function alisFaturalariExcelAction() {
           f.durum === 'odendi'
             ? 'Ödendi'
             : f.durum === 'kismi'
-            ? 'Kısmi'
-            : 'Ödenmedi',
+              ? 'Kısmi'
+              : 'Ödenmedi',
       };
     });
 
@@ -139,8 +139,8 @@ export async function cariBakiyeleriExcelAction() {
           c.tip === 'tedarikci'
             ? 'Tedarikçi'
             : c.tip === 'musteri'
-            ? 'Müşteri'
-            : 'Her İkisi',
+              ? 'Müşteri'
+              : 'Her İkisi',
         'Telefon': c.telefon ?? '',
         'Borç (₺)': borc,
         'Alacak (₺)': alacak,
@@ -164,22 +164,40 @@ export async function cariBakiyeleriExcelAction() {
 export async function stokExcelAction() {
   try {
     const rows = await query(
-      `SELECT id, urun_adi, tip, kritik_seviye,
-              varsayilan_alis_fiyati, varsayilan_satis_fiyati, stok
-         FROM urunler
-        WHERE durum = 1
-        ORDER BY urun_adi`
+      `SELECT u.id,
+              u.urun_adi,
+              u.tip,
+              u.kritik_seviye,
+              u.varsayilan_alis_fiyati,
+              u.varsayilan_satis_fiyati,
+              COALESCE(SUM(us.stok), 0) AS stok
+         FROM urunler u
+         LEFT JOIN urun_stok us ON us.urun_id = u.id
+        WHERE u.durum = 1
+        GROUP BY u.id,
+                 u.urun_adi,
+                 u.tip,
+                 u.kritik_seviye,
+                 u.varsayilan_alis_fiyati,
+                 u.varsayilan_satis_fiyati
+        ORDER BY u.urun_adi`
     );
 
-    const veri = rows.map((u) => ({
-      'Ürün Adı': u.urun_adi,
-      'Tip': u.tip === 'hammadde' ? 'Hammadde' : 'Satış Ürünü',
-      'Stok': Number(u.stok),
-      'Kritik': Number(u.kritik_seviye),
-      'Alış Fiyatı (₺)': Number(u.varsayilan_alis_fiyati),
-      'Satış Fiyatı (₺)': Number(u.varsayilan_satis_fiyati),
-      'Stok Değeri (₺)': Number(u.stok) * Number(u.varsayilan_alis_fiyati),
-    }));
+    const veri = rows.map((u) => {
+      const stok = Number(u.stok ?? 0);
+      const alisFiyati = Number(u.varsayilan_alis_fiyati ?? 0);
+      const satisFiyati = Number(u.varsayilan_satis_fiyati ?? 0);
+
+      return {
+        'Ürün Adı': u.urun_adi,
+        'Tip': u.tip === 'hammadde' ? 'Hammadde' : 'Satış Ürünü',
+        'Stok': stok,
+        'Kritik': Number(u.kritik_seviye ?? 0),
+        'Alış Fiyatı (₺)': alisFiyati,
+        'Satış Fiyatı (₺)': satisFiyati,
+        'Stok Değeri (₺)': stok * alisFiyati,
+      };
+    });
 
     const icerik = await excelOlustur(veri, 'Stok');
     return {

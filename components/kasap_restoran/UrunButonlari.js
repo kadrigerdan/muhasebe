@@ -18,10 +18,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     setEklenenId(urun.id);
     startTransition(async () => {
       const res = await adisyonKalemEkleAction(
-        adisyonId,
-        urun.id,
-        1,                    // adet her zaman 1 (gram bazlıysa)
-        gramaj                // ← 4. parametre artık geçiyor
+        adisyonId, urun.id, 1, gramaj
       );
       if (res?.error) setHata(res.error);
       else {

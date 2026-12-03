@@ -15,77 +15,78 @@ export default async function AlisFaturaListPage({ searchParams }) {
     tumAlisFaturalar({ gorunum }), alisMaliOzet({ gorunum }),]);
 
   return (
-    <div className="p-2 mx-2 space-y-6">
-      <h1 className="text-2xl font-bold">Alış Faturaları</h1>
+    <div className="p-2 mx-2 space-y-6 ">
 
+      <div>
+        <h1 className="text-2xl font-bold my-4 ml-14 ">Alış Faturaları</h1>
+        <div className='col-span-4'>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 items-center justify-between gap-4">
+          <div className="grid grid-cols-3 sm:grid-cols-7 items-center justify-between gap-4 mx-4">
+            <Link
+              href="/alis-faturalar?gorunum=aktif"
+              className={
+                gorunum === 'aktif'
+                  ? 'bg-blue-600 text-white px-3 py-1.5 rounded text-sm items-center'
+                  : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
+              }
+            >
+              Aktif
+            </Link>
+            <Link
+              href="/alis-faturalar?gorunum=arsiv"
+              className={
+                gorunum === 'arsiv'
+                  ? 'bg-amber-600 text-white px-3 py-1.5 rounded text-sm'
+                  : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
+              }
+            >
+              🗄️ Arşiv
+            </Link>
+            <Link
+              href="/alis-faturalar?gorunum=tumu"
+              className={
+                gorunum === 'tumu'
+                  ? 'bg-slate-600 text-white px-3 py-1.5 rounded text-sm'
+                  : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
+              }
+            >
+              Tümü
+            </Link>
+            <Link
+              href="/alis-faturalar?gorunum=iade"
+              className={
+                gorunum === 'iade'
+                  ? 'bg-purple-600 text-white px-3 py-1.5 rounded text-sm'
+                  : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
+              }
+            >
+              ↩️ İade
+            </Link>
+            <Link
+              href="/satis-faturalar?gorunum=iade_kesilmis"
+              className={
+                gorunum === 'iade_kesilmis'
+                  ? 'bg-indigo-600 text-white px-3 py-1.5 rounded text-sm'
+                  : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
+              }
+            >
+              ↩️ İade Kesilmiş
+            </Link>
+            <div className=''>
+              <ExcelIndirButton action={alisFaturalariExcelAction} >
+                📊 Excel İndir
+              </ExcelIndirButton>
+            </div>
+            <Link
+              href="/alis-faturalar/yeni"
+              className="justify-self-center inline-flex whitespace-nowrap shrink-0 bg-blue-600 text-white px-2 py-2 rounded hover:bg-blue-700 text-center "
+            >
+              + Yeni Alış Faturası
+            </Link>
+          </div>
 
-
-        <Link
-          href="/alis-faturalar?gorunum=aktif"
-          className={
-            gorunum === 'aktif'
-              ? 'bg-blue-600 text-white px-3 py-1.5 rounded text-sm items-center'
-              : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
-          }
-        >
-          Aktif
-        </Link>
-        <Link
-          href="/alis-faturalar?gorunum=arsiv"
-          className={
-            gorunum === 'arsiv'
-              ? 'bg-amber-600 text-white px-3 py-1.5 rounded text-sm'
-              : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
-          }
-        >
-          🗄️ Arşiv
-        </Link>
-        <Link
-          href="/alis-faturalar?gorunum=tumu"
-          className={
-            gorunum === 'tumu'
-              ? 'bg-slate-600 text-white px-3 py-1.5 rounded text-sm'
-              : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
-          }
-        >
-          Tümü
-        </Link>
-        <Link
-          href="/alis-faturalar?gorunum=iade"
-          className={
-            gorunum === 'iade'
-              ? 'bg-purple-600 text-white px-3 py-1.5 rounded text-sm'
-              : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
-          }
-        >
-          ↩️ İade
-        </Link>
-        <Link
-          href="/satis-faturalar?gorunum=iade_kesilmis"
-          className={
-            gorunum === 'iade_kesilmis'
-              ? 'bg-indigo-600 text-white px-3 py-1.5 rounded text-sm'
-              : 'border px-3 py-1.5 rounded text-sm hover:bg-slate-50'
-          }
-        >
-          ↩️ İade Kesilmiş
-        </Link>
-        <div className=''>
-          <ExcelIndirButton action={alisFaturalariExcelAction} >
-            📊 Excel İndir
-          </ExcelIndirButton>
         </div>
-        <Link
-          href="/alis-faturalar/yeni"
-          className="justify-self-center inline-flex whitespace-nowrap shrink-0 bg-blue-600 text-white px-2 py-2 rounded hover:bg-blue-700 text-center "
-        >
-          + Yeni Alış Faturası
-        </Link>
-
       </div>
-
 
 
       {/* ÖZET KARTLAR */}
