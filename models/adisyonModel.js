@@ -602,3 +602,51 @@ export async function mutfakIptal(kalemId) {
         conn.release();
     }
 }
+
+export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
+    const conn = await getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [kalem] = await conn.query(
+            `SELECT adisyon_id, adet, gram, birim_fiyat
+         FROM adisyon_kalemleri WHERE id = ?`,
+            [kalemId]
+        );
+        if (!kalem) throw new Error('Kalem bulunamadı.');
+
+        const fiyat = Number(yeniFiyat);
+        if (!Number.isFinite(fiyat) || fiyat < 0) {
+            throw new Error('Geçersiz birim fiyat.');
+        }
+
+        const gram = Number(kalem.gram ?? 0);
+        const adet = Number(kalem.adet ?? 0);
+        const toplam = gram > 0
+            ? (gram / 1000) * fiyat      // gram bazlı: ₺/kg
+            : adet * fiyat;              // adet bazlı: ₺/adet
+
+        await conn.query(
+            `UPDATE adisyon_kalemleri
+          SET birim_fiyat = ?, toplam = ?
+        WHERE id = ?`,
+            [fiyat, toplam, kalemId]
+        );
+
+        await conn.query(
+            `UPDATE adisyonlar
+          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
+                          FROM adisyon_kalemleri WHERE adisyon_id = ?)
+        WHERE id = ?`,
+            [kalem.adisyon_id, kalem.adisyon_id]
+        );
+
+        await conn.commit();
+        return { ok: true, toplam, birim_fiyat: fiyat };
+    } catch (err) {
+        await conn.rollback();
+        throw err;
+    } finally {
+        conn.release();
+    }
+}

@@ -13,6 +13,7 @@ import {
     mutfagaGonder,
     mutfakIptal,
     adisyonKalemAdetGuncelle,
+    adisyonKalemFiyatGuncelle,
 } from '@/models/adisyonModel';
 
 // Masa aç (adisyon yoksa oluştur, varsa mevcut ID'yi döndür)
@@ -214,6 +215,24 @@ export async function mutfakIptalAction(kalemId) {
     } catch (err) {
         console.error('mutfakIptal:', err);
         return { error: err.message || 'İptal edilemedi.' };
+    }
+}
+
+export async function adisyonKalemFiyatAction(kalemId, yeniFiyat) {
+    if (!kalemId) return { error: 'Kalem seçilmelidir.' };
+    const fiyat = Number(yeniFiyat);
+    if (!Number.isFinite(fiyat) || fiyat < 0) {
+        return { error: 'Geçerli bir fiyat girin.' };
+    }
+
+    try {
+        const res = await adisyonKalemFiyatGuncelle(Number(kalemId), fiyat);
+        revalidatePath('/kasap_restoran');
+        revalidatePath('/mutfak');
+        return { ok: true, toplam: res.toplam };
+    } catch (err) {
+        console.error('adisyonKalemFiyat:', err);
+        return { error: err.message || 'Fiyat güncellenemedi.' };
     }
 }
 

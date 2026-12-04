@@ -5,6 +5,7 @@ import { paraFormat, sayiFormat } from '@/lib/format';
 import { adisyonOzet } from '@/models/adisyonModel';
 import { tumBildirimler } from '@/models/bildirimModel';
 import Bildirimler from '@/components/Bildirimler';
+import { cariBakiyeListesi } from '@/models/cariModel';
 
 export const dynamic = 'force-dynamic';
 

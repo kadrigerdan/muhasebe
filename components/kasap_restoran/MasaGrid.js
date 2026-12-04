@@ -34,7 +34,7 @@ export default function MasaGrid({ masalar }) {
   }
 
   return (
-    <div className="grid grid-cols-1 min-[750px]:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 min-[750px]:grid-cols-2 gap-2">
       {masalar.map((m) => {
         const dolu = m.adisyon_id !== null;
 

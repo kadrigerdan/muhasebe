@@ -11,6 +11,7 @@ import {
   adisyonKalemGramAction,
 } from '@/actions/adisyonActions';
 import { paraFormat } from '@/lib/format';
+import FiyatInput from '@/components/FiyatInput';
 
 export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const router = useRouter();
@@ -171,20 +172,24 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
             <tr>
               <th className="p-2 text-left">Ürün</th>
               <th className="p-2 text-center w-16">Adet</th>
-              <th className="p-2 text-right w-24">Tutar</th>
-              <th className="p-2 w-12"></th>
+              <th className="p-2 text-center w-24">Birim Fiyat</th>
+              <th className="p-2 text-center w-24">Tutar</th>
+              <th className="p-2 w-12">Sil</th>
             </tr>
           </thead>
           <tbody>
             {adisyon.kalemler.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-4 text-center text-gray-500">
+                <td colSpan={5} className="p-4 text-center text-gray-500">
                   Henüz sipariş yok.
                 </td>
               </tr>
             )}
             {adisyon.kalemler.map((k) => (
               <tr key={String(k.id)} className="border-t">
+
+
+                {/* Ürün */}
                 <td className="p-2">
                   {k.urun_adi}
                   {k.mutfak_durum === 'secildi' && (
@@ -200,6 +205,9 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     <span className="ml-2 text-xs text-gray-500">✓ servis edildi</span>
                   )}
                 </td>
+
+
+                {/* Adet - + */}
                 <td className="p-2">
                   <div className="flex items-center justify-center gap-1">
                     {(() => {
@@ -252,9 +260,26 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     })()}
                   </div>
                 </td>
+
+                {/* YENİ: Birim Fiyat */}
+                <td className="p-2 text-center">
+                  <FiyatInput
+                    kalemId={k.id}
+                    mevcutFiyat={k.birim_fiyat}
+                    onGuncellendi={() => router.refresh()}
+                    onHata={(msg) => setHata(msg)}
+                  />
+                  <div className="text-[10px] text-gray-500 mt-0.5">
+                    {Number(k.gram) > 0 ? '₺/kg' : '₺/adet'}
+                  </div>
+                </td>
+
+                {/* Tutar */}
                 <td className="p-2 text-right font-medium">
                   {paraFormat(k.toplam)} ₺
                 </td>
+
+                {/* Sil */}
                 <td className="p-2 text-center">
                   <button
                     onClick={() => kalemSil(k.id)}
@@ -263,15 +288,14 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                   >
                     Sil
                   </button>
+
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot className="bg-gray-50 border-t-2">
             <tr>
-              <td colSpan={2} className="p-3 text-right font-bold">
-                Toplam:
-              </td>
+              <td colSpan={3} className="p-3 text-right font-bold">Toplam:</td>
               <td className="p-3 text-right font-bold text-lg">
                 {paraFormat(adisyon.toplam)} ₺
               </td>

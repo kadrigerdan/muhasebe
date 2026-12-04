@@ -49,9 +49,8 @@ export default function Nav({ kullanici }) {
       : personelLinkler;
 
   return (
-    <nav className="sticky top-0 z-40 border border-gray-300 rounded-md mx-3 py-1 mt-4
-     bg-white/95 dark:bg-gray-900/95 backdrop-blur ">
-      <div className="flex flex-wrap justify-center md:gap-2.5 p-1">
+    <nav className="sticky top-0 z-40 border border-gray-300 rounded-md mx-4 p-1 mt-4 bg-white/95 dark:bg-gray-900/95 backdrop-blur ">
+      <div className="flex flex-wrap justify-center md:gap-2 p-1">
         {linkler.map((l) => {
           const { icon, text } = ikonAyir(l.label);
           const aktif = l.href === '/' ? path === '/' : path.startsWith(l.href);
