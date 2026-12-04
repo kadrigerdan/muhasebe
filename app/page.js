@@ -5,6 +5,7 @@ import { paraFormat, sayiFormat } from '@/lib/format';
 import { adisyonOzet } from '@/models/adisyonModel';
 import { tumBildirimler } from '@/models/bildirimModel';
 import Bildirimler from '@/components/Bildirimler';
+import { cariBakiyeListesi } from '@/models/cariModel';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,7 @@ export default async function AnaSayfa() {
 
   const [
     cariArr, urunArr, personelArr, stokArr, alisArr,
-    satisArr, kasaTip, kasaGenel, kasap_restoranOzet, bildirimData,
+    satisArr, kasaTip, kasaGenel, kasap_restoranOzet, bildirimData, cariBakiyeData,
   ] = await Promise.all([
     query('SELECT COUNT(*) AS toplam FROM cariler WHERE aktif = 1'),
     query('SELECT COUNT(*) AS toplam FROM urunler WHERE durum = 1'),
@@ -42,10 +43,18 @@ export default async function AnaSayfa() {
     kasaOzet(),
     adisyonOzet(),
     tumBildirimler(),
+    cariBakiyeListesi(),
   ]);
 
+  const cariSatirlari = Array.isArray(cariBakiyeData)
+    ? cariBakiyeData
+    : (cariBakiyeData?.cariler ?? []);
 
 
+  const cariNetBakiye = cariSatirlari.reduce(
+    (acc, c) => acc + (Number(c.bakiye) || 0),
+    0
+  );
 
   const cariSayi = cariArr[0] ?? { toplam: 0 };
   const urunSayi = urunArr[0] ?? { toplam: 0 };
@@ -55,7 +64,6 @@ export default async function AnaSayfa() {
   const satisToplam = Number(satisArr[0]?.toplam ?? 0);
   const kar = satisToplam - alisToplam;
   const kasap_restoran = kasap_restoranOzet;
-
 
   return (
     <div className="p-2 mx-2 space-y-2">
@@ -95,7 +103,8 @@ export default async function AnaSayfa() {
           )}
         </div>
       </div>
-      {/* KASA DURUMU */}
+
+      {/* KASA VE GENEL DURUM */}
       <div>
         <div className="grid grid-cols-1 min-[800px]:grid-cols-2 min-[1200px]:grid-cols-5 gap-2 text-gray-900">
           <Link href="/kasa" className="border rounded-lg p-4 bg-white hover:shadow-md transition ">
@@ -133,8 +142,6 @@ export default async function AnaSayfa() {
             </div>
           </Link>
 
-
-
           <Link href="/alis-faturalar" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs mb-1">Toplam Alış</div>
             <div className="text-2xl font-bold text-orange-700">
@@ -154,7 +161,6 @@ export default async function AnaSayfa() {
             </div>
           </div>
 
-
           <Link href="/cariler" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Aktif Cari</div>
             <div className="text-2xl font-bold">{sayiFormat(cariSayi.toplam)}</div>
@@ -163,8 +169,6 @@ export default async function AnaSayfa() {
             <div className="text-xs text-gray-900 mb-1">Aktif Ürün</div>
             <div className="text-2xl font-bold">{sayiFormat(urunSayi.toplam)}</div>
           </Link>
-
-
 
           <Link href="/kasap_restoran" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Açık Adisyon</div>
@@ -193,6 +197,16 @@ export default async function AnaSayfa() {
           <Link href="/personel" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
             <div className="text-xs text-gray-900 mb-1">Aktif Personel</div>
             <div className="text-2xl font-bold">{sayiFormat(personelSayi.toplam)}</div>
+          </Link>
+
+          {/* CARİ DURUM KARTLARI */}
+
+
+          <Link href="/cariler" className="border rounded-lg p-4 bg-white hover:shadow-md transition">
+            <div className="text-xs text-gray-900 mb-1">Net Cari Bakiye</div>
+            <div className={`text-2xl font-bold ${cariNetBakiye >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+              {paraFormat(cariNetBakiye)} ₺
+            </div>
           </Link>
         </div>
       </div>

@@ -79,8 +79,6 @@ export async function cariSilDB(id) {
 }
 
 // -------- CARİ EKSTRESİ --------
-
-
 export async function cariEkstre(cariId) {
     const id = Number(cariId);
     const hareketler = await query(
@@ -174,74 +172,93 @@ export async function cariEkstre(cariId) {
 
 // -------- CARİ BAKİYE ÖZETİ --------
 export async function cariBakiyeListesi() {
-    return await query(
-        `SELECT 
-           c.id, c.unvan, c.tip, c.telefon, c.adres,
-           b.satis_net, b.alis_net,
-           b.bakiye,
-           GREATEST(0, b.bakiye) AS toplam_borc,
-           GREATEST(0, -b.bakiye) AS toplam_alacak
-         FROM cariler c
-         LEFT JOIN (
-           SELECT 
-             x.id AS cari_id,
-             (COALESCE(s.satis_toplam,0) - COALESCE(s.tahsilat,0) - COALESCE(s.iade,0) + COALESCE(s.para_iade,0)) AS satis_net,
-             (COALESCE(a.alis_toplam,0) - COALESCE(a.odeme,0) - COALESCE(a.iade,0) + COALESCE(a.para_iade,0)) AS alis_net,
-             (COALESCE(s.satis_toplam,0) - COALESCE(s.tahsilat,0) - COALESCE(s.iade,0) + COALESCE(s.para_iade,0))
-             - (COALESCE(a.alis_toplam,0) - COALESCE(a.odeme,0) - COALESCE(a.iade,0) + COALESCE(a.para_iade,0)) AS bakiye
-           FROM cariler x
-           LEFT JOIN (
-             SELECT f.cari_id,
-                    SUM(CASE WHEN f.fatura_tipi = 'normal' THEN (d.adet * d.birim_fiyat) ELSE 0 END) AS satis_toplam,
-                    SUM(CASE WHEN f.fatura_tipi = 'iade' THEN (d.adet * d.birim_fiyat) ELSE 0 END) AS iade,
-                    (SELECT COALESCE(SUM(fo.tutar), 0)
-                       FROM fatura_odemeleri fo
-                       JOIN satis_faturalar sf ON sf.id = fo.fatura_id
-                      WHERE fo.fatura_tipi = 'satis'
-                        AND sf.fatura_tipi = 'normal'
-                        AND sf.arsivlendi = 0
-                        AND sf.cari_id = f.cari_id
-                    ) AS tahsilat,
-                    (SELECT COALESCE(SUM(fo.tutar), 0)
-                       FROM fatura_odemeleri fo
-                       JOIN satis_faturalar sf ON sf.id = fo.fatura_id
-                      WHERE fo.fatura_tipi = 'satis'
-                        AND sf.fatura_tipi = 'iade'
-                        AND sf.arsivlendi = 0
-                        AND fo.kasadan_dus = 1
-                        AND sf.cari_id = f.cari_id
-                    ) AS para_iade
-               FROM satis_faturalar f
-               JOIN satis_fatura_detaylari d ON d.fatura_id = f.id
-              WHERE f.arsivlendi = 0
-              GROUP BY f.cari_id
-           ) s ON s.cari_id = x.id
-           LEFT JOIN (
-             SELECT f.cari_id,
-                    SUM(CASE WHEN f.fatura_tipi = 'normal' THEN (d.miktar * d.birim_fiyat) ELSE 0 END) AS alis_toplam,
-                    SUM(CASE WHEN f.fatura_tipi = 'iade' THEN (d.miktar * d.birim_fiyat) ELSE 0 END) AS iade,
-                    (SELECT COALESCE(SUM(fo.tutar), 0)
-                       FROM fatura_odemeleri fo
-                       JOIN alis_faturalar af ON af.id = fo.fatura_id
-                      WHERE fo.fatura_tipi = 'alis'
-                        AND af.fatura_tipi = 'normal'
-                        AND af.arsivlendi = 0
-                        AND af.cari_id = f.cari_id
-                    ) AS odeme,
-                    (SELECT COALESCE(SUM(fo.tutar), 0)
-                       FROM fatura_odemeleri fo
-                       JOIN alis_faturalar af ON af.id = fo.fatura_id
-                      WHERE fo.fatura_tipi = 'alis'
-                        AND af.fatura_tipi = 'iade'
-                        AND af.arsivlendi = 0
-                        AND fo.kasadan_dus = 1
-                        AND af.cari_id = f.cari_id
-                    ) AS para_iade
-               FROM alis_faturalar f
-               JOIN alis_fatura_detaylari d ON d.fatura_id = f.id
-              WHERE f.arsivlendi = 0
-              GROUP BY f.cari_id
-           ) a ON a.cari_id = x.id
-         ) b ON b.cari_id = c.id`
-    );
+    return await query(`
+    SELECT
+      c.id, c.unvan, c.tip, c.telefon, c.adres,
+
+      (COALESCE(s.satis_toplam,0) - COALESCE(so.tahsilat,0)
+       - COALESCE(s.satis_iade,0) + COALESCE(so.para_iade,0)) AS satis_net,
+
+      (COALESCE(a.alis_toplam,0) - COALESCE(ao.odeme,0)
+       - COALESCE(a.alis_iade,0) + COALESCE(ao.para_iade,0)) AS alis_net,
+
+      (
+        (COALESCE(s.satis_toplam,0) - COALESCE(so.tahsilat,0)
+         - COALESCE(s.satis_iade,0) + COALESCE(so.para_iade,0))
+        -
+        (COALESCE(a.alis_toplam,0) - COALESCE(ao.odeme,0)
+         - COALESCE(a.alis_iade,0) + COALESCE(ao.para_iade,0))
+      ) AS bakiye,
+
+      GREATEST(0, (
+        (COALESCE(s.satis_toplam,0) - COALESCE(so.tahsilat,0)
+         - COALESCE(s.satis_iade,0) + COALESCE(so.para_iade,0))
+        -
+        (COALESCE(a.alis_toplam,0) - COALESCE(ao.odeme,0)
+         - COALESCE(a.alis_iade,0) + COALESCE(ao.para_iade,0))
+      )) AS toplam_borc,
+
+      GREATEST(0, -(
+        (COALESCE(s.satis_toplam,0) - COALESCE(so.tahsilat,0)
+         - COALESCE(s.satis_iade,0) + COALESCE(so.para_iade,0))
+        -
+        (COALESCE(a.alis_toplam,0) - COALESCE(ao.odeme,0)
+         - COALESCE(a.alis_iade,0) + COALESCE(ao.para_iade,0))
+      )) AS toplam_alacak
+
+    FROM cariler c
+
+    LEFT JOIN (
+      SELECT f.cari_id,
+             SUM(CASE WHEN f.fatura_tipi = 'normal'
+                      THEN (d.adet * d.birim_fiyat) ELSE 0 END) AS satis_toplam,
+             SUM(CASE WHEN f.fatura_tipi = 'iade'
+                      THEN (d.adet * d.birim_fiyat) ELSE 0 END) AS satis_iade
+        FROM satis_faturalar f
+        JOIN satis_fatura_detaylari d ON d.fatura_id = f.id
+       WHERE f.arsivlendi = 0
+       GROUP BY f.cari_id
+    ) s ON s.cari_id = c.id
+
+    LEFT JOIN (
+      SELECT sf.cari_id,
+             SUM(CASE WHEN sf.fatura_tipi = 'normal'
+                      THEN fo.tutar ELSE 0 END) AS tahsilat,
+             SUM(CASE WHEN sf.fatura_tipi = 'iade' AND fo.kasadan_dus = 1
+                      THEN fo.tutar ELSE 0 END) AS para_iade
+        FROM fatura_odemeleri fo
+        JOIN satis_faturalar sf ON sf.id = fo.fatura_id
+       WHERE fo.fatura_tipi = 'satis'
+         AND sf.arsivlendi = 0
+       GROUP BY sf.cari_id
+    ) so ON so.cari_id = c.id
+
+    LEFT JOIN (
+      SELECT f.cari_id,
+             SUM(CASE WHEN f.fatura_tipi = 'normal'
+                      THEN (d.miktar * d.birim_fiyat) ELSE 0 END) AS alis_toplam,
+             SUM(CASE WHEN f.fatura_tipi = 'iade'
+                      THEN (d.miktar * d.birim_fiyat) ELSE 0 END) AS alis_iade
+        FROM alis_faturalar f
+        JOIN alis_fatura_detaylari d ON d.fatura_id = f.id
+       WHERE f.arsivlendi = 0
+       GROUP BY f.cari_id
+    ) a ON a.cari_id = c.id
+
+    LEFT JOIN (
+      SELECT af.cari_id,
+             SUM(CASE WHEN af.fatura_tipi = 'normal'
+                      THEN fo.tutar ELSE 0 END) AS odeme,
+             SUM(CASE WHEN af.fatura_tipi = 'iade' AND fo.kasadan_dus = 1
+                      THEN fo.tutar ELSE 0 END) AS para_iade
+        FROM fatura_odemeleri fo
+        JOIN alis_faturalar af ON af.id = fo.fatura_id
+       WHERE fo.fatura_tipi = 'alis'
+         AND af.arsivlendi = 0
+       GROUP BY af.cari_id
+    ) ao ON ao.cari_id = c.id
+
+    WHERE c.aktif = 1
+    ORDER BY c.unvan
+  `);
 }

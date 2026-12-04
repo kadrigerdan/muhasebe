@@ -12,7 +12,7 @@ export default async function KasapRestoranPage() {
   ]);
 
   return (
-    <div className="p-3 sm:p-6 max-w-6xl mx-auto space-y-4 sm:space-y-6">
+    <div className="mx-3 sm:mx-6 mt-4 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-4 flex-wrap">
           <h1 className="text-xl sm:text-2xl font-bold">Restoran — Masalar</h1>

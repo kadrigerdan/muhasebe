@@ -13,6 +13,7 @@ import {
     mutfagaGonder,
     mutfakIptal,
     adisyonKalemAdetGuncelle,
+    adisyonKalemFiyatGuncelle,
 } from '@/models/adisyonModel';
 
 // Masa aç (adisyon yoksa oluştur, varsa mevcut ID'yi döndür)
@@ -32,19 +33,42 @@ export async function masaAcAction(masaId) {
 }
 
 // Adisyona ürün ekle
-export async function adisyonKalemEkleAction(adisyonId, urunId, adet = 1, gramaj = null) {
+export async function adisyonKalemEkleAction(
+    adisyonId,
+    urunId,
+    adet = 1,
+    gramaj = null,
+    satisFiyati = null
+) {
     if (!adisyonId || !urunId) return { error: 'Eksik bilgi.' };
     if (Number(adet) <= 0) return { error: 'Adet 0 olamaz.' };
 
-    const rawGram = gramaj === null || gramaj === undefined || gramaj === ''
-        ? null
-        : Number(gramaj);
-    const temizGramaj = rawGram !== null && Number.isFinite(rawGram) && rawGram > 0
-        ? rawGram
-        : null;
+    const rawGram =
+        gramaj === null || gramaj === undefined || gramaj === ''
+            ? null
+            : Number(String(gramaj).replace(',', '.').trim());
+    const temizGramaj =
+        rawGram !== null && Number.isFinite(rawGram) && rawGram > 0
+            ? rawGram
+            : null;
+
+    const rawFiyat =
+        satisFiyati === null || satisFiyati === undefined || satisFiyati === ''
+            ? null
+            : Number(String(satisFiyati).replace(',', '.').trim());
+    const temizSatisFiyati =
+        rawFiyat !== null && Number.isFinite(rawFiyat) && rawFiyat >= 0
+            ? Number(rawFiyat.toFixed(2))
+            : null;
 
     try {
-        await adisyonKalemEkle(Number(adisyonId), Number(urunId), Number(adet), Number(gramaj));
+        await adisyonKalemEkle(
+            Number(adisyonId),
+            Number(urunId),
+            Number(adet),
+            temizGramaj,
+            temizSatisFiyati
+        );
         revalidatePath(`/kasap_restoran/${adisyonId}`);
         revalidatePath('/kasap_restoran');
         revalidatePath('/mutfak');
@@ -214,6 +238,24 @@ export async function mutfakIptalAction(kalemId) {
     } catch (err) {
         console.error('mutfakIptal:', err);
         return { error: err.message || 'İptal edilemedi.' };
+    }
+}
+
+export async function adisyonKalemFiyatAction(kalemId, yeniFiyat) {
+    if (!kalemId) return { error: 'Kalem seçilmelidir.' };
+    const fiyat = Number(yeniFiyat);
+    if (!Number.isFinite(fiyat) || fiyat < 0) {
+        return { error: 'Geçerli bir fiyat girin.' };
+    }
+
+    try {
+        const res = await adisyonKalemFiyatGuncelle(Number(kalemId), fiyat);
+        revalidatePath('/kasap_restoran');
+        revalidatePath('/mutfak');
+        return { ok: true, toplam: res.toplam };
+    } catch (err) {
+        console.error('adisyonKalemFiyat:', err);
+        return { error: err.message || 'Fiyat güncellenemedi.' };
     }
 }
 

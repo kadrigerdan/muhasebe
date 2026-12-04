@@ -43,21 +43,32 @@ export async function adisyonAc(masaId) {
     return Number(res.insertId);
 }
 
-// Adisyona kalem ekle
-export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null) {
+
+//------------- ADİSYONA KALEM EKLE ----------------
+export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null, satisFiyati = null
+) {
     const conn = await getConnection();
     try {
         await conn.beginTransaction();
 
         const [urun] = await conn.query(
-            `SELECT id, urun_adi, varsayilan_satis_fiyati, satis_birimi, standart_gram
+            `SELECT id, urun_adi, varsayilan_satis_fiyati, satis_birimi,standart_gram
                FROM urunler
               WHERE id = ?`,
             [urunId]
         );
+
         if (!urun) throw new Error('Ürün bulunamadı.');
 
-        const birimFiyat = Number(urun.varsayilan_satis_fiyati);
+        const varsayilanFiyat = Number(urun.varsayilan_satis_fiyati ?? 0);
+
+        const ozelFiyatVar =
+            satisFiyati !== null &&
+            satisFiyati !== undefined &&
+            Number.isFinite(Number(satisFiyati)) &&
+            Number(satisFiyati) >= 0;
+
+        const birimFiyat = ozelFiyatVar ? Number(satisFiyati) : varsayilanFiyat;
         const miktarAdet = Number(adet) > 0 ? Number(adet) : 1;
 
         const girilenGram =
@@ -74,9 +85,11 @@ export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null) {
         );
 
         let toplam;
-        if ((girilenGram || birimGramliMi) && efektifGram) {
+        // Eğer ürünün bir gramajı varsa (Kg, gram, porsiyon), her zaman (gram/1000) * birimFiyat hesapla
+        if (efektifGram) {
             toplam = Number(((efektifGram / 1000) * birimFiyat).toFixed(2));
         } else {
+            // Gramaj yoksa (örn: Kola, Su gibi adetle satılan ürünler) adet * birimFiyat hesapla
             toplam = Number((birimFiyat * miktarAdet).toFixed(2));
         }
 
@@ -90,14 +103,17 @@ export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null) {
             [adisyonId, urunId]
         );
 
-        if (mevcut && !girilenGram) {
+        if (mevcut && !girilenGram && !ozelFiyatVar) {
             const yeniAdet = Number(mevcut.adet) + miktarAdet;
             const yeniGram =
                 urun.standart_gram ? Number(urun.standart_gram) * yeniAdet : mevcut.gram;
-            const yeniToplam =
-                birimGramliMi && yeniGram
-                    ? Number(((yeniGram / 1000) * birimFiyat).toFixed(2))
-                    : Number((birimFiyat * yeniAdet).toFixed(2));
+
+            let yeniToplam;
+            if (yeniGram) {
+                yeniToplam = Number(((yeniGram / 1000) * birimFiyat).toFixed(2));
+            } else {
+                yeniToplam = Number((birimFiyat * yeniAdet).toFixed(2));
+            }
 
             await conn.query(
                 `UPDATE adisyon_kalemleri
@@ -595,6 +611,54 @@ export async function mutfakIptal(kalemId) {
 
         await conn.commit();
         return { ok: true };
+    } catch (err) {
+        await conn.rollback();
+        throw err;
+    } finally {
+        conn.release();
+    }
+}
+
+export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
+    const conn = await getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [kalem] = await conn.query(
+            `SELECT adisyon_id, adet, gram, birim_fiyat
+         FROM adisyon_kalemleri WHERE id = ?`,
+            [kalemId]
+        );
+        if (!kalem) throw new Error('Kalem bulunamadı.');
+
+        const fiyat = Number(yeniFiyat);
+        if (!Number.isFinite(fiyat) || fiyat < 0) {
+            throw new Error('Geçersiz birim fiyat.');
+        }
+
+        const gram = Number(kalem.gram ?? 0);
+        const adet = Number(kalem.adet ?? 0);
+        const toplam = gram > 0
+            ? (gram / 1000) * fiyat      // gram bazlı: ₺/kg
+            : adet * fiyat;              // adet bazlı: ₺/adet
+
+        await conn.query(
+            `UPDATE adisyon_kalemleri
+          SET birim_fiyat = ?, toplam = ?
+        WHERE id = ?`,
+            [fiyat, toplam, kalemId]
+        );
+
+        await conn.query(
+            `UPDATE adisyonlar
+          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
+                          FROM adisyon_kalemleri WHERE adisyon_id = ?)
+        WHERE id = ?`,
+            [kalem.adisyon_id, kalem.adisyon_id]
+        );
+
+        await conn.commit();
+        return { ok: true, toplam, birim_fiyat: fiyat };
     } catch (err) {
         await conn.rollback();
         throw err;

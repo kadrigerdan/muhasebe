@@ -85,20 +85,22 @@ export default function UrunList({ urunler }) {
 
                 {/* 6. STOK */}
                 <td className="border p-2 text-center">
-                  {u.depolar && u.depolar.length > 0 ? (
-                    <div className="space-y-0.5">
-                      {u.depolar.map((d, i) => (
-                        <div key={i} className="text-xs wrap-break-word">
-                          <span className="text-gray-600">{d.depo}:</span>{' '}
-                          <span className="font-medium text-gray-900">
-                            {d.stok.toLocaleString('tr-TR')}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-gray-400 text-xs">—</span>
-                  )}
+                  {u.depolar && u.depolar.length > 0
+                    ? (
+                      <div className="space-y-0.5">
+                        {u.depolar.map((d, i) => (
+                          <div key={i} className="text-xs wrap-break-word">
+                            <span className="text-gray-600">{d.depo}:</span>{' '}
+                            <span className="font-medium text-gray-900">
+                              {d.stok.toLocaleString('tr-TR')}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                    : (
+                      <span className="text-gray-400 text-xs">—</span>
+                    )}
                 </td>
 
                 {/* 7. KRİTİK */}
