@@ -2,7 +2,8 @@
 import { useActionState, useEffect, useState } from 'react';
 import { uretimAction } from '@/actions/uretimActions';
 
-export default function UretimForm({ depolar, urunler }) {
+// Prop isimlerini güncelledik
+export default function UretimForm({ depolar, hammaddeler, mamuller: urunMamuller, varsayilanHammaddeId, varsayilanMiktar }) {
   const [state, formAction, pending] = useActionState(uretimAction, null);
   const [mamuller, setMamuller] = useState([{ mamul_id: '', miktar: 1 }]);
 
@@ -42,6 +43,7 @@ export default function UretimForm({ depolar, urunler }) {
           <label className="block font-medium mb-1">Tarih *</label>
           <input type="date" name="tarih" required defaultValue={new Date().toISOString().slice(0, 10)} className="w-full border rounded px-3 py-2" />
         </div>
+
         {/* Açıklama */}
         <div>
           <label className="block font-medium mb-1">Açıklama</label>
@@ -50,52 +52,35 @@ export default function UretimForm({ depolar, urunler }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
-
-
-
-        {/* Hammadde (Karkas vb.)*/}
+        {/* Hammadde (Sadece hammadde tipindekiler) */}
         <div>
           <label className="block font-medium mb-1">Hammadde (Karkas vb.) *</label>
-          <select
-            name="hammadde_id"
-            required
-            className="w-full border rounded px-3 py-2">
+          <select name="hammadde_id" required defaultValue={varsayilanHammaddeId || ''} className="w-full border rounded px-3 py-2">
             <option value="">-- Seç --</option>
-            {urunler.map((u) =>
-            (<option key={u.id} value={u.id}>
-              {u.urun_adi} — Stok: {Number(u.stok).toFixed(2)}
-            </option>))}
+            {hammaddeler.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.urun_adi} — Stok: {Number(u.stok).toFixed(2)} kg
+              </option>
+            ))}
           </select>
         </div>
 
         {/* Hammadde Miktarı */}
         <div>
           <label className="block font-medium mb-1">Hammadde Miktarı (Kg) *</label>
-          <input
-            type="number"
-            name="hammadde_miktar"
-            step="0.01"
-            min="0.01"
-            required
-            className="w-full border rounded px-3 py-2" />
+          <input type="number" name="hammadde_miktar" defaultValue={varsayilanMiktar || ''} step="0.01" min="0.01" required className="w-full border rounded px-3 py-2" />
         </div>
       </div>
 
-      {/* +Mamul Ekle */}
+      {/* Mamuller */}
       <div className="border-t pt-4">
         <div className="flex justify-between items-center mb-2">
           <h3 className="font-semibold">Üretilen Mamuller</h3>
-          <button
-            type="button"
-            onClick={mamulEkle}
-            className="text-blue-600 text-sm hover:underline">
+          <button type="button" onClick={mamulEkle} className="text-blue-600 text-sm hover:underline">
             + Mamul Ekle
           </button>
         </div>
 
-
-
-        {/* Üretilen Mamuller */}
         {mamuller.map((m, i) => (
           <div key={i} className="flex gap-2 mb-2 items-end">
             <div className="flex-1">
@@ -106,9 +91,11 @@ export default function UretimForm({ depolar, urunler }) {
                 className="w-full border rounded px-2 py-1"
               >
                 <option value="">-- Mamul Seç --</option>
-                {urunler.map((u) =>
-                (<option key={u.id} value={u.id}>{u.urun_adi} — Stok: {Number(u.stok).toFixed(2)}
-                </option>))}
+                {urunMamuller.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.urun_adi} — Stok: {Number(u.stok).toFixed(2)} kg
+                  </option>
+                ))}
               </select>
             </div>
             <div className="w-32">
@@ -121,15 +108,9 @@ export default function UretimForm({ depolar, urunler }) {
         ))}
       </div>
 
-      <input
-        type="hidden"
-        name="mamuller"
-        value={JSON.stringify(mamuller.filter(m => m.mamul_id))}
-      />
-      <button
-        type="submit"
-        disabled={pending}
-        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50">
+      <input type="hidden" name="mamuller" value={JSON.stringify(mamuller.filter(m => m.mamul_id))} />
+
+      <button type="submit" disabled={pending} className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-50">
         {pending ? 'Kaydediliyor...' : 'Üretimi Kaydet'}
       </button>
     </form>

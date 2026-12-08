@@ -9,16 +9,29 @@ export default async function UretimPage({ searchParams }) {
   const varsayilanHammaddeId = sp?.hammadde_id ? Number(sp.hammadde_id) : null;
   const varsayilanMiktar = sp?.miktar ? Number(sp.miktar) : null;
 
-  const [depolar, urunler, sonUretimler] = await Promise.all([
+  const [depolar, hammaddeler, mamuller, sonUretimler] = await Promise.all([
     query('SELECT id, ad FROM depolar ORDER BY id'),
+
+    // Sadece HAMMADDELER (Karkas vb.)
     query(`
       SELECT u.id, u.urun_adi, COALESCE(SUM(us.stok), 0) AS stok
         FROM urunler u
         LEFT JOIN urun_stok us ON us.urun_id = u.id
-      WHERE u.durum = 1
-      GROUP BY u.id, u.urun_adi
-      ORDER BY u.urun_adi
-`),
+       WHERE u.durum = 1 AND u.tip = 'hammadde'
+       GROUP BY u.id, u.urun_adi
+       ORDER BY u.urun_adi
+    `),
+
+    // Sadece MAMULLER (Satış Ürünleri)
+    query(`
+      SELECT u.id, u.urun_adi, COALESCE(SUM(us.stok), 0) AS stok
+        FROM urunler u
+        LEFT JOIN urun_stok us ON us.urun_id = u.id
+       WHERE u.durum = 1 AND u.tip = 'satis_urunu'
+       GROUP BY u.id, u.urun_adi
+       ORDER BY u.urun_adi
+    `),
+
     query(`
       SELECT 
           uk.id, uk.tarih, uk.hammadde_miktar, uk.fire_miktar,
@@ -44,7 +57,8 @@ export default async function UretimPage({ searchParams }) {
 
       <UretimForm
         depolar={depolar}
-        urunler={urunler}
+        hammaddeler={hammaddeler}  // Yeni prop 
+        mamuller={mamuller}        // Yeni prop 
         varsayilanHammaddeId={varsayilanHammaddeId}
         varsayilanMiktar={varsayilanMiktar}
       />
