@@ -33,7 +33,8 @@ export default async function DepolarPage() {
         >
           🔥 Fire Raporu
         </Link>
-        <Link href="/depolar/uretim" className="bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
+        <Link href="/depolar/uretim"
+          className="bg-green-600 text-white p-2 rounded hover:bg-green-700 text-sm">
           🔪 Parçalama Yap
         </Link>
       </div>
@@ -48,7 +49,6 @@ export default async function DepolarPage() {
             href={`/depolar/${d.id}`}
             className="border rounded-lg p-4 bg-white hover:shadow-md transition"
           >
-
             <div className="text-lg font-bold mb-2"><span className="text-xs text-gray-500 mb-1">#{d.id}</span> {d.ad}</div>
             <div className="text-sm text-gray-600">{d.urun_cesidi} çeşit ürün</div>
             <div className="text-sm text-gray-600 ">

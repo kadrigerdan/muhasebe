@@ -6,7 +6,7 @@ export async function uretimYap({ depo_id, hammadde_id, hammadde_miktar, mamulle
     await conn.beginTransaction();
 
     // 1. Hammadde stokta var mı?
-    const stokRows = await conn.query(
+    const stokRows = await query(
       `SELECT us.stok, u.urun_adi FROM urun_stok us
              JOIN urunler u ON u.id = us.urun_id
              WHERE us.urun_id = ? AND us.depo_id = ? FOR UPDATE`,

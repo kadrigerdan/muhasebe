@@ -122,10 +122,6 @@ export default function AlisFaturaKalemEditor({ urunler, depoId, onChange, depol
                       );
                     })}
                   </select>
-
-
-
-
                 </td>
 
                 <td className="border p-1">

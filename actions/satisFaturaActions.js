@@ -45,7 +45,7 @@ export async function satisFaturaEkleAction(prevState, formData) {
         await satisFaturaOlustur({
             cari_id,
             tarih,
-            depo_id, // ← YENİ
+            depo_id,
             kalemler: normalizedKalemler,
         });
         revalidatePath('/satis-faturalar');

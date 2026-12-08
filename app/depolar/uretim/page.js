@@ -11,19 +11,26 @@ export default async function UretimPage({ searchParams }) {
 
   const [depolar, urunler, sonUretimler] = await Promise.all([
     query('SELECT id, ad FROM depolar ORDER BY id'),
-    query('SELECT id, urun_adi FROM urunler WHERE durum = 1 ORDER BY urun_adi'),
     query(`
-            SELECT 
-                uk.id, uk.tarih, uk.hammadde_miktar, uk.fire_miktar,
-                u.urun_adi AS hammadde_adi,
-                d.ad AS depo_adi,
-                (SELECT COALESCE(SUM(miktar), 0) FROM uretim_detaylari WHERE uretim_id = uk.id) AS mamul_toplam
-            FROM uretim_kayitlari uk
-            JOIN urunler u ON u.id = uk.hammadde_id
-            JOIN depolar d ON d.id = uk.depo_id
-            ORDER BY uk.id DESC
-            LIMIT 10
-        `),
+      SELECT u.id, u.urun_adi, COALESCE(SUM(us.stok), 0) AS stok
+        FROM urunler u
+        LEFT JOIN urun_stok us ON us.urun_id = u.id
+      WHERE u.durum = 1
+      GROUP BY u.id, u.urun_adi
+      ORDER BY u.urun_adi
+`),
+    query(`
+      SELECT 
+          uk.id, uk.tarih, uk.hammadde_miktar, uk.fire_miktar,
+          u.urun_adi AS hammadde_adi,
+          d.ad AS depo_adi,
+          (SELECT COALESCE(SUM(miktar), 0) FROM uretim_detaylari WHERE uretim_id = uk.id) AS mamul_toplam
+      FROM uretim_kayitlari uk
+      JOIN urunler u ON u.id = uk.hammadde_id
+      JOIN depolar d ON d.id = uk.depo_id
+      ORDER BY uk.id DESC
+      LIMIT 10
+    `),
   ]);
 
   return (

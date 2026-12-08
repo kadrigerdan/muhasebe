@@ -12,6 +12,8 @@ function sayiParseEt(deger) {
   return Number(metin);
 }
 
+
+
 export default function UrunButonlari({ adisyonId, urunler }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -21,6 +23,8 @@ export default function UrunButonlari({ adisyonId, urunler }) {
   const [kgMap, setKgMap] = useState({});
   const [fiyatMap, setFiyatMap] = useState({});
   const [indirimMap, setIndirimMap] = useState({});
+
+  const [uyariPopup, setUyariPopup] = useState(null);
 
   function stokDegeriAl(u) {
     return Number(
@@ -91,7 +95,24 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
   // GÜNCELLENMİŞ ONAY FONKSİYONU
   function fiyatiOnaylaVeEkle(urun) {
+    const stok = stokDegeriAl(urun);
+    if (stok <= 0) {
+      setUyariPopup({
+        baslik: 'Stok Yok',
+        mesaj: `${urun.urun_adi} için mevcut stok bulunmuyor.`,
+      });
+      return;
+    }
+
     const kgDeger = kgDegeriAl(urun.id);
+    if (kgDeger !== null && kgDeger > stok) {
+      setUyariPopup({
+        baslik: 'Stok Yetersiz',
+        mesaj: `${urun.urun_adi} için girilen miktar (${kgDeger} kg), mevcut stoktan (${stok} kg) fazla olamaz.`,
+      });
+      return;
+    }
+
     const gramaj = kgDeger !== null ? Math.round(kgDeger * 1000) : null;
 
     const rawFiyat = fiyatMap?.[urun.id] ?? fiyatMap?.[String(urun.id)];
@@ -103,14 +124,13 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
     const indirim = indirimTutariAl(urun.id);
 
-    // Modele gönderilecek "Birim Fiyat"ı indirim uygulanmış şekilde hesapla
     const bazTutar = efektifKg * birimFiyat;
     const netToplamTutar = Math.max(0, bazTutar - indirim);
 
-    let modeleGidecekBirimFiyat = birimFiyat;
-    if (indirim > 0 && efektifKg > 0) {
-      modeleGidecekBirimFiyat = Number((netToplamTutar / efektifKg).toFixed(2));
-    }
+    const modeleGidecekBirimFiyat =
+      indirim > 0 && efektifKg > 0
+        ? Number((netToplamTutar / efektifKg).toFixed(2))
+        : Number(birimFiyat.toFixed(2));
 
     urunEkle(urun, {
       adet: 1,
@@ -118,7 +138,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
       satisFiyati: modeleGidecekBirimFiyat,
     });
 
-    // İşlem sonrası inputları temizle
     setKgMap((prev) => ({ ...prev, [urun.id]: '' }));
     setFiyatMap((prev) => ({ ...prev, [urun.id]: '' }));
     setIndirimMap((prev) => ({ ...prev, [urun.id]: '' }));
@@ -191,21 +210,32 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                 <input
                   type="number"
                   min="0"
+                  max={stok > 0 ? stok : undefined}
                   step="0.05"
                   placeholder="Kg"
                   disabled={pending || stoktaYok}
                   value={kgMap[u.id] ?? ''}
-                  onChange={(e) =>
-                    setKgMap((prev) => ({ ...prev, [u.id]: e.target.value }))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      fiyatiOnaylaVeEkle(u);
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '') {
+                      setKgMap((prev) => ({ ...prev, [u.id]: '' }));
+                      return;
                     }
+
+                    const sayi = sayiParseEt(val);
+                    if (Number.isFinite(sayi) && sayi > stok) {
+                      setUyariPopup({
+                        baslik: 'Stok Aşımı',
+                        mesaj: `${u.urun_adi} için en fazla ${stok} kg girebilirsiniz.`,
+                      });
+                      return; // Stoktan fazla değeri engelle
+                    }
+
+                    setKgMap((prev) => ({ ...prev, [u.id]: val }));
                   }}
                   className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100"
                 />
+
                 {/* Restoran Fiyatı Girişi */}
                 <input
                   type="number"
@@ -258,7 +288,12 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                 <div className="grid  items-center gap-2 min-w-0 ">
 
                   {/* Restoran Tutar */}
-                  <div className="w-full min-w-0 text-xl bg-blue-600 text-white hover:bg-blue-700 rounded-sm px-1 truncate">
+                  <div
+                    className={`w-full min-w-0 text-xl rounded-sm px-1 truncate ${stoktaYok
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                      }`}
+                  >
                     Tutar : {paraFormat(netFiyat)} ₺
                   </div>
 
@@ -268,7 +303,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                     disabled={pending || stoktaYok}
                     onClick={() => fiyatiOnaylaVeEkle(u)}
                     title="Fiyatı onayla ve ekle"
-                    className="w-full min-w-0 shrink-0 bg-emerald-600 text-white px-3 py-1 rounded text-md font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                    className="w-full min-w-0 shrink-0 bg-emerald-600 text-white px-3 py-1 rounded text-md font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 disabled:opacity-70"
                   >
                     Hesapla
                   </button>
