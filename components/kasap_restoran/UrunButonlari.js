@@ -144,7 +144,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
   }
 
   return (
-    <div className="w-full max-w-full min-w-0 space-y-2">
+    <div className="w-auto max-w-auto min-w-0 space-y-2">
       <h3 className="font-semibold">Ürün Ekle</h3>
 
       {hata && (
@@ -153,7 +153,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         </div>
       )}
 
-      <div className="grid w-full min-w-0 grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid w-auto min-w-0 grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-3 lg:grid-cols-4 gap-5 ">
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
@@ -164,25 +164,21 @@ export default function UrunButonlari({ adisyonId, urunler }) {
           return (
             <div
               key={String(u.id)}
-              className="w-full min-w-0 flex flex-col border rounded-lg p-2 bg-white content-center"
-            >
+              className="w-auto min-w-0 flex flex-col border-4 border-green-800 rounded-lg p-2 bg-white content-center"            >
+
               {/* Ana Ürün Kartı */}
               <button
                 type="button"
                 onClick={() => fiyatiOnaylaVeEkle(u)}
                 disabled={pending || stoktaYok}
-                className={`w-full min-w-0 border-2 rounded-lg p-3 text-center 
+                className={`w-auto min-w-0 border-2 rounded-lg p-1 text-center 
                   transition active:scale-95 disabled:opacity-50 
                   ${stoktaYok
                     ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
                     : eklenenId === u.id
                       ? 'bg-green-200 border-green-500'
-                      : 'bg-white border-gray-300 hover:border-blue-400 hover:bg-blue-50'
-                  }`}
-              >
-
-
-
+                      : 'bg-blue-100 hover:bg-blue-200 border-gray-300 hover:border-blue-400 '
+                  }`}              >
                 <div className="font-bold text-lg mb-1 truncate">{u.urun_adi}</div>
 
                 {/* Stok */}
@@ -194,18 +190,20 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                 </div>
 
                 <div className='flex gap-1 justify-center'>
-                  <div className="flex text-sm text-gray-500 ">Çiğ Fiyat : </div>
+                  <div className="flex text-sm text-gray-900 ">Çiğ Fiyat :</div>
                   <span className='flex text-gray-900 font-bold'>{paraFormat(u.varsayilan_satis_fiyati)} ₺</span>
                 </div>
+
+
 
 
               </button>
 
               {/* Kg + Fiyat */}
               <div
-                className="mt-2 grid items-center gap-1 min-w-0"
-                onClick={(e) => e.stopPropagation()}
-              >
+                className="grid grid-cols-3  mt-2 items-center gap-1 min-w-0"
+                onClick={(e) => e.stopPropagation()}              >
+
                 {/* Kg Girişi */}
                 <input
                   type="number"
@@ -228,12 +226,18 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                         baslik: 'Stok Aşımı',
                         mesaj: `${u.urun_adi} için en fazla ${stok} kg girebilirsiniz.`,
                       });
-                      return; // Stoktan fazla değeri engelle
+                      return;
                     }
 
                     setKgMap((prev) => ({ ...prev, [u.id]: val }));
                   }}
-                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      fiyatiOnaylaVeEkle(u);
+                    }
+                  }}
+                  className="col-span-1 w-auto min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
                 {/* Restoran Fiyatı Girişi */}
@@ -241,7 +245,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   type="number"
                   min="0"
                   step="0.1"
-                  placeholder="Restoran Fiyat ₺"
+                  placeholder="Res.Fiyat ₺"
                   disabled={pending || stoktaYok}
                   value={fiyatMap[u.id] ?? ''}
                   onChange={(e) =>
@@ -253,75 +257,87 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                       fiyatiOnaylaVeEkle(u);
                     }
                   }}
-                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100"
+                  className="col-span-2 w-auto min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
+              </div>
 
-                {/* İndirim Tutarı (₺) */}
-                <div
-                  className="my-1.5 flex items-center gap-1 min-w-0"
-                  onClick={(e) => e.stopPropagation()}
+              {/* İndirim Tutarı (₺) */}
+              <div
+                className=" flex items-center gap-1 min-w-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span
+                  className={`text-[11px] ${stoktaYok ? 'text-gray-400' : 'text-amber-700'
+                    }`}
                 >
-                  <span className="text-[11px] text-amber-700 font-medium shrink-0">
-                    İndirim ₺:
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0,00"
-                    disabled={pending || stoktaYok}
-                    value={indirimMap[u.id] ?? ''}
-                    onChange={(e) =>
-                      setIndirimMap((prev) => ({ ...prev, [u.id]: e.target.value }))
+
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  placeholder="İndirim"
+                  disabled={pending || stoktaYok}
+                  value={indirimMap[u.id] ?? ''}
+                  onChange={(e) =>
+                    setIndirimMap((prev) => ({ ...prev, [u.id]: e.target.value }))
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      fiyatiOnaylaVeEkle(u);
                     }
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        fiyatiOnaylaVeEkle(u);
-                      }
-                    }}
-                    className="w-full min-w-0 border border-amber-300 rounded px-1.5 py-1 text-xs bg-amber-50/40 disabled:bg-gray-100"
-                  />
+                  }}
+                  className="w-auto min-w-0 border border-amber-500 rounded px-1.5 py-1 text-xs bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400 my-1"
+                />
+              </div>
+
+
+
+
+              <div className="flex flex-wrap items-center justify-between gap-1 min-w-0">
+
+                {/* Restoran Tutar */}
+                <div
+                  className={`w-auto min-w-0 sm:text-lg rounded-sm px-1.5 py-0.5 truncate ${stoktaYok
+                    ? 'bg-gray-100 text-gray-400'
+                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                >
+                  Tutar : {netFiyat} ₺
                 </div>
 
-                <div className="grid  items-center gap-2 min-w-0 ">
 
-                  {/* Restoran Tutar */}
-                  <div
-                    className={`w-full min-w-0 text-xl rounded-sm px-1 truncate ${stoktaYok
-                        ? 'bg-gray-100 text-gray-400'
-                        : 'bg-blue-600 text-white hover:bg-blue-700'
-                      }`}
-                  >
-                    Tutar : {paraFormat(netFiyat)} ₺
-                  </div>
 
-                  {/* Hesaplanan Butonu */}
-                  <button
-                    type="button"
-                    disabled={pending || stoktaYok}
-                    onClick={() => fiyatiOnaylaVeEkle(u)}
-                    title="Fiyatı onayla ve ekle"
-                    className="w-full min-w-0 shrink-0 bg-emerald-600 text-white px-3 py-1 rounded text-md font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 disabled:opacity-70"
-                  >
-                    Hesapla
-                  </button>
-
-                </div>
-
+                {/* Hesaplanan Butonu */}
+                <button
+                  type="button"
+                  disabled={pending || stoktaYok}
+                  onClick={() => fiyatiOnaylaVeEkle(u)}
+                  title="Fiyatı onayla ve ekle"
+                  className="w-auto min-w-0 shrink-0 bg-emerald-600 text-white px-2.5 py-1 rounded text-xs sm:text-sm font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 disabled:opacity-70"
+                >
+                  ok
+                </button>
 
 
               </div>
 
 
 
+
+
             </div>
+
+
+
+
           );
         })}
 
         {urunler.length === 0 && (
-          <div className="col-span-full text-gray-500 text-sm p-4">
+          <div className="col-span-auto text-gray-500 text-sm p-2">
             Satış ürünü yok. Ürünler sayfasından ekleyin.
           </div>
         )}
