@@ -144,8 +144,12 @@ export default function UrunButonlari({ adisyonId, urunler }) {
   }
 
   return (
+<<<<<<< HEAD
     <div className="w-auto max-w-auto min-w-0 space-y-2">
       <h3 className="font-semibold">Ürün Ekle</h3>
+=======
+    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-2">      <h3 className="font-semibold">Ürün Ekle</h3>
+>>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
 
       {hata && (
         <div className="bg-red-100 text-red-700 p-2 rounded text-sm">
@@ -153,7 +157,11 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         </div>
       )}
 
+<<<<<<< HEAD
       <div className="grid w-auto min-w-0 grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-3 lg:grid-cols-4 gap-5 ">
+=======
+      <div className="grid grid-cols-1 min-[450px]:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mx-2">
+>>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
@@ -162,6 +170,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
           const indirim = indirimTutariAl(u.id);
 
           return (
+<<<<<<< HEAD
             <div
               key={String(u.id)}
               className="w-auto min-w-0 flex flex-col border-4 border-green-800 rounded-lg p-2 bg-white content-center"            >
@@ -316,9 +325,16 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
 
                 {/* Hesaplanan Butonu */}
+=======
+
+            <div key={String(u.id)} className='border p-2 rounded-md'>
+              <div className='flex flex-col'>
+>>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
                 <button
                   type="button"
+                  onClick={() => urunEkle(u)}
                   disabled={pending || stoktaYok}
+<<<<<<< HEAD
                   onClick={() => fiyatiOnaylaVeEkle(u)}
                   title="Fiyatı onayla ve ekle"
                   className="col-span-1 w-auto min-w-0 shrink-0 bg-emerald-600 text-white px-2 py-0.5 rounded text-sm sm:text-lg font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 disabled:opacity-70"
@@ -338,6 +354,60 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
 
 
+=======
+                  className={`border-2 rounded-lg p-2 text-left transition active:scale-95 disabled:opacity-50 ${stoktaYok
+                    ? 'bg-gray-100 border-gray-200 cursor-not-allowed' : eklenenId === u.id
+                      ? 'bg-green-200 border-green-500' : 'bg-white border-gray-300 hover:border-blue-400 hover:bg-blue-50'
+                    }`}
+                >
+                  <div className="font-bold text-sm mb-1">{u.urun_adi}</div>
+                  <div className="text-lg font-bold text-blue-600">
+                    {paraFormat(u.varsayilan_satis_fiyati)} ₺
+                  </div>
+                  <div
+                    className={`mt-1.5 text-xs font-semibold ${stoktaYok ? 'text-red-600' : 'text-green-700'
+                      }`}
+                  >
+                    {stoktaYok ? '✕ Stokta yok' : `✓ Stok: ${stok}`}
+                  </div>
+                </button>
+
+
+                <div
+                  className="mt-2  pt-1 flex items-center border rounded-sm "
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    placeholder="Gram (gr)"
+                    disabled={pending || stoktaYok}
+                    value={gramajMap[u.id] ?? ''}
+                    onChange={(e) => gramajDegistir(u.id, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        gramajliEkle(u);
+                      }
+                    }}
+                    className="w-full min-w-0 rounded px-1 py-1 text-sm bg-white disabled:bg-gray-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={pending || stoktaYok}
+                    onClick={() => gramajliEkle(u)}
+                    className="shrink-0 bg-blue-400 text-white p-2 rounded text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 flex text-center items-center"
+                  >
+                    + Gr
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+
+>>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
           );
         })}
 

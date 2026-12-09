@@ -172,8 +172,8 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
             <tr>
               <th className="p-2 text-left">Ürün</th>
               <th className="p-2 text-center w-16">Adet</th>
-              <th className="p-2 text-center w-24">Tutar</th>
-              <th className="p-2 w-12">Sil</th>
+              <th className="p-2 text-right w-24">Tutar</th>
+              <th className="p-2 w-12"></th>
             </tr>
           </thead>
           <tbody>
@@ -259,10 +259,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     })()}
                   </div>
                 </td>
-
-
-
-                {/* Tutar */}
                 <td className="p-2 text-right font-medium">
                   {paraFormat(k.toplam)} ₺
                 </td>
