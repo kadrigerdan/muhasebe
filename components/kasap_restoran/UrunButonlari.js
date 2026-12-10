@@ -12,8 +12,6 @@ function sayiParseEt(deger) {
   return Number(metin);
 }
 
-
-
 export default function UrunButonlari({ adisyonId, urunler }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -55,18 +53,14 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     const kgSayi = kgDeger !== null ? sayiParseEt(kgDeger) : kgDegeriAl(u.id);
     const kgVar = kgSayi !== null && Number.isFinite(kgSayi) && kgSayi > 0;
 
-    // Kg girilmediyse 1 Kg kabul et
     const efektifKg = kgVar ? kgSayi : 1;
-    // Özel fiyat girildiyse onu, girilmediyse çiğ fiyatı baz al
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
-    // Toplam Tutar = Kg * Birim Fiyat
     const bazTutar = Number((efektifKg * birimFiyat).toFixed(2));
     const indirim = indirimTutariAl(u.id);
 
     return Math.max(0, Number((bazTutar - indirim).toFixed(2)));
   }
 
-  // ÜRÜN EKLEME FONKSİYONU (Silinmişti, geri eklendi)
   function urunEkle(urun, { adet = 1, gramaj = null, satisFiyati = null } = {}) {
     if (stokDegeriAl(urun) <= 0) {
       setHata('Bu ürün stokta yok.');
@@ -93,7 +87,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     });
   }
 
-  // GÜNCELLENMİŞ ONAY FONKSİYONU
   function fiyatiOnaylaVeEkle(urun) {
     const stok = stokDegeriAl(urun);
     if (stok <= 0) {
@@ -144,12 +137,8 @@ export default function UrunButonlari({ adisyonId, urunler }) {
   }
 
   return (
-<<<<<<< HEAD
-    <div className="w-auto max-w-auto min-w-0 space-y-2">
+    <div className="w-full min-w-0 space-y-2">
       <h3 className="font-semibold">Ürün Ekle</h3>
-=======
-    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-2">      <h3 className="font-semibold">Ürün Ekle</h3>
->>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
 
       {hata && (
         <div className="bg-red-100 text-red-700 p-2 rounded text-sm">
@@ -157,63 +146,52 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         </div>
       )}
 
-<<<<<<< HEAD
-      <div className="grid w-auto min-w-0 grid-cols-1 min-[450px]:grid-cols-2 min-[750px]:grid-cols-3 lg:grid-cols-4 gap-5 ">
-=======
-      <div className="grid grid-cols-1 min-[450px]:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mx-2">
->>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
+      <div className="grid grid-cols-1 sm:grid-cols-3 w-full gap-2 sm:gap-3 ">
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
           const kgDeger = kgDegeriAl(u.id);
           const netFiyat = hesaplananNetFiyat(u, kgDeger);
-          const indirim = indirimTutariAl(u.id);
 
           return (
-<<<<<<< HEAD
             <div
               key={String(u.id)}
-              className="w-auto min-w-0 flex flex-col border-4 border-green-800 rounded-lg p-2 bg-white content-center"            >
-
+              className="grid-cols-1 sm:grid-cols-3 min-w-0 border-2 border-green-800 rounded-lg p-1.5 bg-white"
+            >
               {/* Ana Ürün Kartı */}
               <button
                 type="button"
                 onClick={() => fiyatiOnaylaVeEkle(u)}
                 disabled={pending || stoktaYok}
-                className={`w-auto min-w-0 border-2 rounded-lg p-1 text-center 
-                  transition active:scale-95 disabled:opacity-50 
-                  ${stoktaYok
-                    ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
-                    : eklenenId === u.id
-                      ? 'bg-green-200 border-green-500'
-                      : 'bg-blue-100 hover:bg-blue-200 border-gray-300 hover:border-blue-400 '
-                  }`}              >
+                className={`w-full min-w-0 border-2 rounded-lg p-1 text-center transition active:scale-95 disabled:opacity-50 ${stoktaYok
+                  ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
+                  : eklenenId === u.id
+                    ? 'bg-green-200 border-green-500'
+                    : 'bg-blue-100 hover:bg-blue-200 border-gray-300 hover:border-blue-400'
+                  }`}
+              >
                 <div className="font-bold text-lg mb-1 truncate">{u.urun_adi}</div>
 
-                {/* Stok */}
                 <div
-                  className={`xs:gap-0.5 text-md font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
+                  className={`text-sm font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
                     }`}
                 >
                   {stoktaYok ? '✕ Stokta yok' : ` Stok: ${stok} kg`}
                 </div>
 
-                <div className='flex gap-1 justify-center'>
-                  <div className="flex text-sm text-gray-900 ">Çiğ Fiyat :</div>
-                  <span className='flex text-gray-900 font-bold'>{paraFormat(u.varsayilan_satis_fiyati)} ₺</span>
+                <div className="flex gap-1 justify-center">
+                  <div className="text-sm text-gray-900">Çiğ Fiyat :</div>
+                  <span className="text-gray-900 font-bold">
+                    {paraFormat(u.varsayilan_satis_fiyati)} ₺
+                  </span>
                 </div>
-
-
-
-
               </button>
 
-              {/* Kg + Fiyat +İnd */}
+              {/* Kg + Fiyat + İndirim */}
               <div
-                className="grid grid-cols-3  mt-2 items-center gap-1 min-w-0"
-                onClick={(e) => e.stopPropagation()}              >
-
-                {/* Kg Girişi */}
+                className="grid grid-cols-3 mt-2 items-center gap-1 min-w-0"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <input
                   type="number"
                   min="0"
@@ -228,7 +206,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                       setKgMap((prev) => ({ ...prev, [u.id]: '' }));
                       return;
                     }
-
                     const sayi = sayiParseEt(val);
                     if (Number.isFinite(sayi) && sayi > stok) {
                       setUyariPopup({
@@ -237,7 +214,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                       });
                       return;
                     }
-
                     setKgMap((prev) => ({ ...prev, [u.id]: val }));
                   }}
                   onKeyDown={(e) => {
@@ -246,10 +222,9 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                       fiyatiOnaylaVeEkle(u);
                     }
                   }}
-                  className="col-span-1 w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
-                {/* Restoran Fiyatı Girişi */}
                 <input
                   type="number"
                   min="0"
@@ -266,157 +241,74 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                       fiyatiOnaylaVeEkle(u);
                     }
                   }}
-                  className="col-span-1 w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
-                {/* İndirim Tutarı Başı (₺) */}
-                <div className='col-span-1 w-full min-w-0'>
-                  <span
-                    className={`text-[11px] ${stoktaYok ? 'text-gray-400' : 'text-amber-700'
-                      }`}                >
-                  </span>
-
-                  {/* İndirim Tutarı */}
-                  <div className="col-span-1 w-full min-w-0">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      placeholder="İndirim"
-                      disabled={pending || stoktaYok}
-                      value={indirimMap[u.id] ?? ''}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        setIndirimMap((prev) => ({ ...prev, [u.id]: e.target.value }))
-                      }
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          fiyatiOnaylaVeEkle(u);
-                        }
-                      }}
-                      className="w-full min-w-0 border border-amber-500 rounded px-1 py-1 text-xs bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400 my-1 box-border"
-                    />
-                  </div>
-                </div>
-                {/* İndirim Tutarı Sonu (₺) */}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="İndirim ₺"
+                  disabled={pending || stoktaYok}
+                  value={indirimMap[u.id] ?? ''}
+                  onChange={(e) =>
+                    setIndirimMap((prev) => ({ ...prev, [u.id]: e.target.value }))
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      fiyatiOnaylaVeEkle(u);
+                    }
+                  }}
+                  className="w-full min-w-0 border border-amber-500 rounded px-1.5 py-1 text-xs bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
+                />
               </div>
 
-
-
-
-
-
-              <div className="grid grid-cols-4 items-center justify-between gap-1 min-w-0">
-
-
-
-
-                {/* Restoran Tutar */}
+              {/* Tutar + Hesapla aynı satırda */}
+              <div className="grid grid-cols-3 items-center gap-1 min-w-0 mt-1">
                 <div
-                  className={`col-span-3 w-auto min-w-0 sm:text-lg rounded-sm px-1.5 py-0.5 truncate ${stoktaYok
+                  className={`col-span-2 min-w-0 text-sm font-semibold rounded-sm px-1.5 py-0.5  ${stoktaYok
                     ? 'bg-gray-100 text-gray-400'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-blue-600 text-white'
                     }`}
                 >
-                  Tutar :{paraFormat(netFiyat)} ₺
+                  Tutar: {paraFormat(netFiyat)} ₺
                 </div>
-
-
-
-                {/* Hesaplanan Butonu */}
-=======
-
-            <div key={String(u.id)} className='border p-2 rounded-md'>
-              <div className='flex flex-col'>
->>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
                 <button
                   type="button"
-                  onClick={() => urunEkle(u)}
                   disabled={pending || stoktaYok}
-<<<<<<< HEAD
                   onClick={() => fiyatiOnaylaVeEkle(u)}
                   title="Fiyatı onayla ve ekle"
-                  className="col-span-1 w-auto min-w-0 shrink-0 bg-emerald-600 text-white px-2 py-0.5 rounded text-sm sm:text-lg font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-gray-100 disabled:opacity-70"
+                  className="col-span-1 shrink-0 bg-emerald-600 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-70"
                 >
                   ok
                 </button>
-
-
               </div>
-
-
-
-
-
             </div>
-
-
-
-
-=======
-                  className={`border-2 rounded-lg p-2 text-left transition active:scale-95 disabled:opacity-50 ${stoktaYok
-                    ? 'bg-gray-100 border-gray-200 cursor-not-allowed' : eklenenId === u.id
-                      ? 'bg-green-200 border-green-500' : 'bg-white border-gray-300 hover:border-blue-400 hover:bg-blue-50'
-                    }`}
-                >
-                  <div className="font-bold text-sm mb-1">{u.urun_adi}</div>
-                  <div className="text-lg font-bold text-blue-600">
-                    {paraFormat(u.varsayilan_satis_fiyati)} ₺
-                  </div>
-                  <div
-                    className={`mt-1.5 text-xs font-semibold ${stoktaYok ? 'text-red-600' : 'text-green-700'
-                      }`}
-                  >
-                    {stoktaYok ? '✕ Stokta yok' : `✓ Stok: ${stok}`}
-                  </div>
-                </button>
-
-
-                <div
-                  className="mt-2  pt-1 flex items-center border rounded-sm "
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <input
-                    type="number"
-                    min="0"
-                    step="10"
-                    placeholder="Gram (gr)"
-                    disabled={pending || stoktaYok}
-                    value={gramajMap[u.id] ?? ''}
-                    onChange={(e) => gramajDegistir(u.id, e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        gramajliEkle(u);
-                      }
-                    }}
-                    className="w-full min-w-0 rounded px-1 py-1 text-sm bg-white disabled:bg-gray-100"
-                  />
-                  <button
-                    type="button"
-                    disabled={pending || stoktaYok}
-                    onClick={() => gramajliEkle(u)}
-                    className="shrink-0 bg-blue-400 text-white p-2 rounded text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 flex text-center items-center"
-                  >
-                    + Gr
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-
->>>>>>> 4ca4dd4b0184f1965a7df98ddca796fd002fd2df
           );
         })}
 
         {urunler.length === 0 && (
-          <div className="col-span-auto text-gray-500 text-sm p-2">
+          <div className="col-span-full text-gray-500 text-sm p-2">
             Satış ürünü yok. Ürünler sayfasından ekleyin.
           </div>
         )}
       </div>
+
+      {uyariPopup && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-4 max-w-sm w-full space-y-3">
+            <h4 className="font-bold">{uyariPopup.baslik}</h4>
+            <p className="text-sm text-gray-700">{uyariPopup.mesaj}</p>
+            <button
+              onClick={() => setUyariPopup(null)}
+              className="w-full bg-blue-600 text-white py-1.5 rounded text-sm"
+            >
+              Tamam
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
