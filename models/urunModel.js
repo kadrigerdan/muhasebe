@@ -46,18 +46,26 @@ export async function urunOlustur(veri = {}) {
   const kategoriNorm = String(veri.kategori ?? '').toLocaleLowerCase('tr-TR').trim();
   const adNorm = String(veri.urun_adi ?? '').toLocaleLowerCase('tr-TR').trim();
 
-  const etMi =
-    tipNorm === 'et' ||
-    kategoriNorm === 'et' ||
-    kategoriNorm.includes('et') ||
-    adNorm.includes('karkas');
+  const ET_KALIP = /(^|[\s\-])et(li|i|siz|siz)?([\s\-]|$)|karkas|kemikli|\bbut\b|\bkol\b|kaburga|bonfile|antrikot|pirzola|kuşbaşı|kıyma|biftek|kontrfile|döş|incik|yumurta|tavuk|balık/i;
+
+
+
+
+  function etMi(veri) {
+    const tip = String(veri.tip ?? '').toLocaleLowerCase('tr-TR').trim();
+    const kat = String(veri.kategori ?? '').toLocaleLowerCase('tr-TR').trim();
+    const ad = String(veri.urun_adi ?? '').toLocaleLowerCase('tr-TR').trim();
+    if (tip === 'et') return true;
+    if (kat === 'et') return true;
+    return ET_KALIP.test(ad);
+  }
 
   const hedefDepoId =
     veri.depo_id != null && veri.depo_id !== ''
       ? Number(veri.depo_id)
       : etMi
-        ? KASAP_RESTORAN_DEPO_ID
-        : MERKEZ_DEPO_ID;
+        ? KASAP_RESTORAN_ID
+        : MERKEZ_ID;
 
   const res = await query(
     `INSERT INTO urunler (urun_adi, tip, kritik_seviye,
@@ -160,4 +168,10 @@ export async function urunOzet() {
 export async function urunSilDB(id) {
   const res = await query('DELETE FROM urunler WHERE id = ?', [id]);
   return Number(res.affectedRows);
+}
+
+// ✅ YENİ: Form'daki depo dropdown'ı için
+export async function tumDepolar() {
+  const rows = await query(`SELECT id, ad, aciklama FROM depolar ORDER BY id`);
+  return rows;
 }

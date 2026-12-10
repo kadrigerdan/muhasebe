@@ -1,17 +1,19 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { urunGetir } from '@/models/urunModel';
+import { urunGetir, tumDepolar } from '@/models/urunModel';
 import UrunForm from '@/components/urun/UrunForm';
 import { query } from "@/database/db"
 
 export const dynamic = 'force-dynamic';
 
 export default async function UrunDuzenlePage({ params }) {
-  const p = await params;
-  const id = Number(p.id);
+  const { id } = await params;
+  const [urun, depolar] = await Promise.all([
+    urunGetir(Number(id)),
+    tumDepolar(),
+  ]);
   if (!id || Number.isNaN(id)) notFound();
 
-  const urun = await urunGetir(id);
   if (!urun) notFound();
 
   const stoklar = await query(
@@ -42,7 +44,7 @@ export default async function UrunDuzenlePage({ params }) {
           ← Ürünler
         </Link>
       </div>
-      <UrunForm initial={initial} />
+      <UrunForm initial={urun} depolar={depolar} />
     </div>
   );
 }
