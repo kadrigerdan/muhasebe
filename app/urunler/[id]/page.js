@@ -1,12 +1,18 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { urunGetir, tumDepolar } from '@/models/urunModel';
-import UrunForm from '@/components/urun/UrunForm';
 import { query } from "@/database/db"
+import { oturumAl } from '@/lib/auth';
+import UrunForm from '@/components/urun/UrunForm';
+
 
 export const dynamic = 'force-dynamic';
 
 export default async function UrunDuzenlePage({ params }) {
+  const oturum = await oturumAl();
+  if (!oturum?.id) redirect('/giris');
+  if (!['admin', 'muhasebe', 'depo'].includes(oturum.rol)) redirect('/');
+
   const { id } = await params;
   const [urun, depolar] = await Promise.all([
     urunGetir(Number(id)),

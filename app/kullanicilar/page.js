@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { tumKullanicilar } from '@/models/kullaniciModel';
 import { oturumAl } from '@/lib/auth';
+import { tumKullanicilar, rolleriGetir } from '@/models/kullaniciModel';
+import KullaniciList from '@/app/kullanicilar/KullaniciList';
+
 
 export const dynamic = 'force-dynamic';
 

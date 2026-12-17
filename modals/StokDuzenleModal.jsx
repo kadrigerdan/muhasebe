@@ -1,6 +1,6 @@
 "use client";
 import { urunGuncelleAction, urunPasifeAlAction } from "@/actions/urunGuncelleActions";
-import { useEffect, useState, useActionState } from "react";
+import { useEffect, useState, useActionState, startTransition } from "react";
 import { createPortal } from "react-dom";
 
 
@@ -26,6 +26,8 @@ export function StokDuzenleModal({ urun, isOpen, onClose, kaydedildi }) {
   const hata =
     (state?.message && !state?.success && state.message) ||
     (pasifState?.message && !pasifState?.success && pasifState.message);
+
+  const stokVar = Number(urun.stok ?? 0) > 0;
 
   return createPortal(
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -96,25 +98,33 @@ export function StokDuzenleModal({ urun, isOpen, onClose, kaydedildi }) {
             </div>
           </div>
 
+          {/* PASİFE AL */}
           <div className="flex justify-between items-center gap-2 pt-2">
-            <button
-              type="button"
-              disabled={pasifPending}
-              onClick={(e) => {
-                if (
-                  !confirm(
-                    `"${urun.urun_adi}" pasife alınacak. Fatura listelerinde görünmeyecek. Onaylıyor musunuz?`
-                  )
-                )
-                  return;
-                const fd = new FormData();
-                fd.append("id", urun.id);
-                pasifAction(fd);
-              }}
-              className="text-red-600 text-sm hover:underline"
-            >
-              Pasife Al
-            </button>
+            <div className="flex justify-between items-center gap-2 pt-2">
+              <button
+                type="button"
+                disabled={pasifPending || stokVar}
+                title={stokVar
+                  ? 'Stokta mal olduğu için pasife alınamaz. Önce stoğu sıfırlayın.'
+                  : 'Bu ürünü pasife al'}
+                onClick={(e) => {
+                  if (stokVar) return;
+                  if (!confirm(`"${urun.urun_adi}" pasife alınacak. Onaylıyor musunuz?`)) return;
+                  const fd = new FormData();
+                  fd.append('id', urun.id);
+                  startTransition(() => { pasifAction(fd); });
+                }}
+                className="text-red-600 text-sm hover:underline disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
+              >
+                {stokVar ? 'Stokta mal var' : pasifPending ? 'Pasife alınıyor...' : 'Pasife Al'}
+              </button>
+
+              {stokVar && (
+                <span className="text-xs text-amber-700">
+                  ⚠️ Önce stoğu sıfırlayın ({Number(urun.stok).toLocaleString('tr-TR')})
+                </span>
+              )}
+            </div>
 
             <div className="flex gap-2">
               <button

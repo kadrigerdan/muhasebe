@@ -1,9 +1,9 @@
 'use server';
-
 import { redirect } from 'next/navigation';
 import bcrypt from 'bcryptjs';
 import { query } from '@/database/db';
 import { oturumKaydet, oturumSil } from '@/lib/auth';
+
 
 export async function girisAction(prevState, formData) {
   const kullanici_adi = formData.get('kullanici_adi')?.trim();

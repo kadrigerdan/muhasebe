@@ -1,75 +1,46 @@
+import { redirect } from 'next/navigation';
+import { oturumAl } from '@/lib/auth';
 import Link from 'next/link';
-import { tumUrunler, urunOzet } from '@/models/urunModel';
-import { query } from '@/database/db';
+import { tumUrunler } from '@/models/urunModel';
 import UrunList from '@/components/urun/UrunList';
-import { paraFormat } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export default async function UrunListPage() {
-    const [urunler, ozet, depoStoklari] = await Promise.all([
-        tumUrunler(),
-        urunOzet(),
-        query(`
-            SELECT us.urun_id, d.ad AS depo_adi, us.stok
-              FROM urun_stok us
-              JOIN depolar d ON d.id = us.depo_id
-             WHERE us.stok > 0
-             ORDER BY d.id
-        `),
-    ]);
+export default async function UrunlerPage({ searchParams }) {
+    const oturum = await oturumAl();
+    if (!oturum?.id) redirect('/giris');
+    if (!['admin'].includes(oturum.rol)) redirect('/');
 
-    // Ürünlere depo stoklarını ekle
-    const depoMap = {};
-    for (const ds of depoStoklari) {
-        if (!depoMap[ds.urun_id]) depoMap[ds.urun_id] = [];
-        depoMap[ds.urun_id].push({
-            depo: ds.depo_adi,
-            stok: Number(ds.stok),
-        });
-    }
 
-    const urunlerWithStok = urunler.map((u) => ({
-        ...u,
-        depolar: depoMap[u.id] || [],
-    }));
+    const { q, durum } = await searchParams;
+    const urunler = await tumUrunler({
+        arama: q || undefined,
+        durum: durum === '1' ? 1 : durum === '0' ? 0 : undefined,
+    });
 
     return (
-        <div className="p-2 max-w-6xl mx-auto space-y-2">
-            <div className="flex items-center justify-around  p-4 ">
-                <h1 className="text-2xl font-bold">Ürünler</h1>
+        <main className="p-4 max-w-7xl mx-auto space-y-4">
+            <form className="flex flex-wrap gap-2 items-center">
+                <input
+                    name="q" defaultValue={q ?? ''}
+                    placeholder="Ürün ara..."
+                    className="border rounded px-2 py-1 text-sm"
+                />
+                <select name="durum" defaultValue={durum ?? ''} className="border rounded px-2 py-1 text-sm">
+                    <option value="">Tümü</option>
+                    <option value="1">Aktif</option>
+                    <option value="0">Pasif</option>
+                </select>
+                <button className="bg-blue-600 text-white px-3 py-1 rounded text-sm">Filtrele</button>
                 <Link
                     href="/urunler/yeni"
-                    className="bg-blue-600 text-white p-2 rounded hover:bg-blue-700"
+                    className="ml-auto bg-emerald-600 text-white px-3 py-1.5 rounded text-sm font-semibold hover:bg-emerald-700"
                 >
                     + Yeni Ürün
                 </Link>
-            </div>
+            </form>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4  gap-2 text-center text-black">
-                <div className="border rounded p-2 bg-white">
-                    <div className="text-md ">Toplam Ürün</div>
-                    <div className="text-base font-bold">{String(ozet.toplam_urun)}</div>
-                </div>
-                <div className="border rounded p-2 bg-white">
-                    <div className="text-md ">Aktif</div>
-                    <div className="text-base font-bold text-green-700">{String(ozet.aktif_urun)}</div>
-                </div>
-                <div className="border rounded p-2 bg-white">
-                    <div className="text-base">Stok Değeri (Alış)</div>
-                    <div className="text-base sm:text-md md:text-lg font-bold text-blue-700">
-                        {paraFormat(ozet.stok_degeri_alis)} ₺
-                    </div>
-                </div>
-                <div className="border rounded p-2 bg-white">
-                    <div className="text-base">Stok Değeri (Satış)</div>
-                    <div className="text-base sm:text-md md:text-lg font-bold text-blue-700">
-                        {paraFormat(ozet.stok_degeri_satis)} ₺
-                    </div>
-                </div>
-            </div>
-
-            <UrunList urunler={urunlerWithStok} />
-        </div>
+            <UrunList urunler={urunler} />
+        </main>
     );
 }

@@ -8,7 +8,7 @@ import { sifreGuncelle } from '@/models/kullaniciModel';
 
 export async function sifreDegistirAction(prevState, formData) {
   const oturum = await oturumAl();
-  if (!oturum) return { error: 'Giriş yapmalısınız.' };
+  if (!oturum?.id) return { error: 'Giriş yapmalısınız.' };
 
   const mevcut_sifre = formData.get('mevcut_sifre');
   const yeni_sifre = formData.get('yeni_sifre');

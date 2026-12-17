@@ -15,7 +15,7 @@ import {
 async function adminKontrol() {
     const oturum = await oturumAl();
 
-    if (!oturum) {
+    if (!oturum?.id) {
         redirect('/giris');
     }
 

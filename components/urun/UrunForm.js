@@ -4,8 +4,8 @@ import { useActionState, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { urunEkleAction, urunGuncelleAction } from '@/actions/urunActions';
 
-const KASAP_RESTORAN_DEPO_ID = 2;
-const MERKEZ_DEPO_ID = 1;
+const KASAP_RESTORAN_ID = 2;
+const MERKEZ_ID = 1;
 
 // 🔧 DÜZELTİLDİ: model'deki etMi ile aynı mantık (görsel ipucu için)
 const ET_KALIP = /(^|[\s\-])et(li|i|siz|siz)?([\s\-]|$)|karkas|kemikli|\bbut\b|\bkol\b|kaburga|bonfile|antrikot|pirzola|kuşbaşı|kıyma|biftek|kontrfile|döş|incik|yumurta|tavuk|balık/i;
@@ -22,7 +22,7 @@ export default function UrunForm({ initial, depolar = [], onSuccess }) {
   // Adı canlı izleyip otomatik depo önerisi gösterebilmek için
   const [ad, setAd] = useState(initial?.urun_adi ?? '');
   const [depoId, setDepoId] = useState(
-    initial?.depo_id ?? (initial ? '' : MERKEZ_DEPO_ID)
+    initial?.depo_id ?? (initial ? '' : MERKEZ_ID)
   );
 
   // İlk yükleme / ad değişimi: kullanıcı henüz depo'yu elle değiştirmediyse öneri uygula
@@ -31,7 +31,7 @@ export default function UrunForm({ initial, depolar = [], onSuccess }) {
   useEffect(() => {
     if (depoElleSecildi) return;
     if (!ad.trim()) return;
-    const onerilen = etTahmini(ad) ? KASAP_RESTORAN_DEPO_ID : MERKEZ_DEPO_ID;
+    const onerilen = etTahmini(ad) ? KASAP_RESTORAN_ID : MERKEZ_ID;
     setDepoId(onerilen);
   }, [ad, depoElleSecildi]);
 
@@ -44,7 +44,7 @@ export default function UrunForm({ initial, depolar = [], onSuccess }) {
 
   const etUyarisi = useMemo(() => {
     if (!ad.trim()) return null;
-    if (etTahmini(ad) && Number(depoId) !== KASAP_RESTORAN_DEPO_ID) {
+    if (etTahmini(ad) && Number(depoId) !== KASAP_RESTORAN_ID) {
       return 'Bu ürün adı "et" olarak algılandı. Genelde Kasap/Restoran deposuna kaydedilir.';
     }
     return null;

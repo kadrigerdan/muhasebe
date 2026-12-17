@@ -3,15 +3,56 @@
 import { useActionState, useEffect, useState } from 'react';
 import { sifreDegistirAction } from '@/actions/profilActions';
 
+function SifreInput({ name, label, autoComplete, value, onChange, show, onToggle }) {
+  return (
+    <div>
+      <label className="block font-medium mb-1">{label} *</label>
+      <div className="flex gap-1">
+        <input
+          type={show ? 'text' : 'password'}
+          name={name}
+          required
+          minLength={6}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={onChange}
+          className="w-full border rounded px-3 py-2"
+        />
+        <button
+          type="button"
+          onClick={onToggle}
+          className="shrink-0 border rounded px-2 text-xs bg-gray-50 hover:bg-gray-100"
+          tabIndex={-1}
+        >
+          {show ? 'Gizle' : 'Göster'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function SifreForm() {
   const [state, formAction, pending] = useActionState(sifreDegistirAction, null);
   const [basari, setBasari] = useState(false);
 
+  const [mevcut, setMevcut] = useState('');
+  const [yeni, setYeni] = useState('');
+  const [tekrar, setTekrar] = useState('');
+
+  const [gosterMevcut, setGosterMevcut] = useState(false);
+  const [gosterYeni, setGosterYeni] = useState(false);
+  const [gosterTekrar, setGosterTekrar] = useState(false);
+
+  const eslesmiyor = yeni && tekrar && yeni !== tekrar;
+
   useEffect(() => {
-    if (state?.ok) {
-      setBasari(true);
-      setTimeout(() => setBasari(false), 4000);
-    }
+    if (!state?.ok) return;
+    setBasari(true);
+    setMevcut('');
+    setYeni('');
+    setTekrar('');
+    const t = setTimeout(() => setBasari(false), 4000);
+    return () => clearTimeout(t);
   }, [state]);
 
   return (
@@ -27,45 +68,43 @@ export default function SifreForm() {
         </div>
       )}
 
-      <div>
-        <label className="block font-medium mb-1">Mevcut Şifre *</label>
-        <input
-          type="password"
-          name="mevcut_sifre"
-          required
-          autoComplete="current-password"
-          className="w-full border rounded px-3 py-2"
-        />
-      </div>
+      <SifreInput
+        name="mevcut_sifre"
+        label="Mevcut Şifre"
+        autoComplete="current-password"
+        value={mevcut}
+        onChange={(e) => setMevcut(e.target.value)}
+        show={gosterMevcut}
+        onToggle={() => setGosterMevcut((v) => !v)}
+      />
 
-      <div>
-        <label className="block font-medium mb-1">Yeni Şifre *</label>
-        <input
-          type="password"
-          name="yeni_sifre"
-          required
-          minLength={4}
-          autoComplete="new-password"
-          className="w-full border rounded px-3 py-2"
-        />
-        <div className="text-xs text-gray-500 mt-1">En az 4 karakter</div>
-      </div>
+      <SifreInput
+        name="yeni_sifre"
+        label="Yeni Şifre"
+        autoComplete="new-password"
+        value={yeni}
+        onChange={(e) => setYeni(e.target.value)}
+        show={gosterYeni}
+        onToggle={() => setGosterYeni((v) => !v)}
+      />
+      <div className="text-xs text-gray-500 -mt-2">En az 6 karakter</div>
 
-      <div>
-        <label className="block font-medium mb-1">Yeni Şifre (Tekrar) *</label>
-        <input
-          type="password"
-          name="yeni_sifre_tekrar"
-          required
-          minLength={4}
-          autoComplete="new-password"
-          className="w-full border rounded px-3 py-2"
-        />
-      </div>
+      <SifreInput
+        name="yeni_sifre_tekrar"
+        label="Yeni Şifre (Tekrar)"
+        autoComplete="new-password"
+        value={tekrar}
+        onChange={(e) => setTekrar(e.target.value)}
+        show={gosterTekrar}
+        onToggle={() => setGosterTekrar((v) => !v)}
+      />
+      {eslesmiyor && (
+        <div className="text-xs text-red-600 -mt-2">⚠️ Yeni şifreler eşleşmiyor</div>
+      )}
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || eslesmiyor}
         className="bg-blue-600 text-white px-6 py-3 rounded hover:bg-blue-700 disabled:opacity-50 font-bold"
       >
         {pending ? 'Kaydediliyor...' : '🔒 Şifreyi Değiştir'}
