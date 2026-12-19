@@ -20,8 +20,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
   const [kgMap, setKgMap] = useState({});
   const [fiyatMap, setFiyatMap] = useState({});
-  const [indirimMap, setIndirimMap] = useState({});
-
   const [uyariPopup, setUyariPopup] = useState(null);
 
   function stokDegeriAl(u) {
@@ -38,11 +36,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     return Number.isFinite(sayi) && sayi > 0 ? sayi : null;
   }
 
-  function indirimTutariAl(urunId) {
-    const raw = indirimMap?.[urunId] ?? indirimMap?.[String(urunId)];
-    const val = sayiParseEt(raw);
-    return Number.isFinite(val) && val > 0 ? val : 0;
-  }
 
   function hesaplananNetFiyat(u, kgDeger = null) {
     const rawFiyat = fiyatMap?.[u.id] ?? fiyatMap?.[String(u.id)];
@@ -57,9 +50,8 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     const efektifMiktar = kgVar ? kgSayi : 1;
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
     const bazTutar = Number((efektifMiktar * birimFiyat).toFixed(2));
-    const indirim = indirimTutariAl(u.id);
 
-    return Math.max(0, Number((bazTutar - indirim).toFixed(2)));
+    return Math.max(0, Number((bazTutar).toFixed(2)));
   }
 
   function urunEkle(urun, { adet = 1, gramaj = null, satisFiyati = null } = {}) {
@@ -124,13 +116,12 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
     const cigFiyat = Number(urun.varsayilan_satis_fiyati ?? 0);
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
-    const indirim = indirimTutariAl(urun.id);
 
     const bazTutar = efektifMiktar * birimFiyat;
-    const netToplamTutar = Math.max(0, bazTutar - indirim);
+    const netToplamTutar = Math.max(0, bazTutar);
 
     const modeleGidecekBirimFiyat =
-      indirim > 0 && efektifMiktar > 0
+      efektifMiktar > 0
         ? Number((netToplamTutar / efektifMiktar).toFixed(2))
         : Number(birimFiyat.toFixed(2));
 
@@ -142,7 +133,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
     setKgMap((prev) => ({ ...prev, [urun.id]: '' }));
     setFiyatMap((prev) => ({ ...prev, [urun.id]: '' }));
-    setIndirimMap((prev) => ({ ...prev, [urun.id]: '' }));
   }
 
   return (
@@ -155,7 +145,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 w-full gap-2 sm:gap-3 ">
+      <div className="grid grid-cols-2  min-[760]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 w-full gap-2 sm:gap-3 ">
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
@@ -171,7 +161,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
           return (
             <div
               key={String(u.id)}
-              className="grid-cols-1 sm:grid-cols-3 min-w-0 border-2 border-green-800 rounded-lg p-1.5 bg-white"
+              className="min-w-0 border-2 border-green-800 rounded-lg p-1.5 bg-white"
             >
               <button
                 type="button"
@@ -191,11 +181,10 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   className={`text-sm font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
                     }`}
                 >
-                  {stoktaYok ? '✕ Stokta yok' : ` Stok: ${stok} ${birim}`}
+                  {stoktaYok ? '✕ Stokta yok' : ` ${stok} ${birim}`}
                 </div>
 
                 <div className="flex gap-1 justify-center">
-                  <div className="text-sm text-gray-900">Çiğ Fiyat :</div>
                   <span className="text-gray-900 font-bold">
                     {paraFormat(u.varsayilan_satis_fiyati)} ₺
                   </span>
@@ -203,7 +192,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
               </button>
 
               <div
-                className="grid grid-cols-3 mt-2 items-center gap-1 min-w-0"
+                className="grid grid-cols-2 mt-2 items-center gap-1 min-w-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -230,13 +219,8 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                     }
                     setKgMap((prev) => ({ ...prev, [u.id]: val }));
                   }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      fiyatiOnaylaVeEkle(u);
-                    }
-                  }}
-                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
+
+                  className="w-full min-w-0 border rounded px-1.5 py-1.5 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
                 <input
@@ -249,38 +233,16 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   onChange={(e) =>
                     setFiyatMap((prev) => ({ ...prev, [u.id]: e.target.value }))
                   }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      fiyatiOnaylaVeEkle(u);
-                    }
-                  }}
-                  className="w-full min-w-0 border rounded px-1.5 py-1 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
+
+                  className="w-full min-w-0 border rounded px-1 py-1.5 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
                 />
 
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="İndirim ₺"
-                  disabled={pending || stoktaYok}
-                  value={indirimMap[u.id] ?? ''}
-                  onChange={(e) =>
-                    setIndirimMap((prev) => ({ ...prev, [u.id]: e.target.value }))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      fiyatiOnaylaVeEkle(u);
-                    }
-                  }}
-                  className="w-full min-w-0 border border-amber-500 rounded px-1.5 py-1 text-xs bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
-                />
+
               </div>
 
-              <div className="grid grid-cols-3 items-center gap-1 min-w-0 mt-1">
+              <div className="grid grid-cols-4 items-center min-w-0 mt-1">
                 <div
-                  className={`col-span-2 min-w-0 text-sm font-semibold rounded-sm px-1.5 py-0.5  ${stoktaYok
+                  className={`col-span-3 min-w-0 text-sm font-semibold rounded-sm px-1.5 py-0.5  ${stoktaYok
                     ? 'bg-gray-100 text-gray-400'
                     : 'bg-blue-600 text-white'
                     }`}
@@ -292,7 +254,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   disabled={pending || stoktaYok}
                   onClick={() => fiyatiOnaylaVeEkle(u)}
                   title="Fiyatı onayla ve ekle"
-                  className="col-span-1 shrink-0 bg-emerald-600 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-70"
+                  className="col-span-1 mx-0.5 shrink-0 bg-emerald-600 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-70"
                 >
                   ok
                 </button>

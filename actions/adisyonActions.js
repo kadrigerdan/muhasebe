@@ -15,6 +15,7 @@ import {
     adisyonKalemAdetGuncelle,
     adisyonKalemFiyatGuncelle,
 } from '@/models/adisyonModel';
+import { adisyonIndirimGuncelle } from '@/models/adisyonModel';   // import'a ekle
 
 // Masa aç (adisyon yoksa oluştur, varsa mevcut ID'yi döndür)
 export async function masaAcAction(masaId) {
@@ -258,4 +259,26 @@ export async function adisyonKalemFiyatAction(kalemId, yeniFiyat) {
         return { error: err.message || 'Fiyat güncellenemedi.' };
     }
 }
+
+
+export async function adisyonIndirimAction(adisyonId, yeniIndirim) {
+    if (!adisyonId) return { error: 'Adisyon seçilmelidir.' };
+
+    const indirim = Number(yeniIndirim);
+    if (!Number.isFinite(indirim) || indirim < 0) {
+        return { error: 'Geçerli bir indirim tutarı girin.' };
+    }
+
+    try {
+        const res = await adisyonIndirimGuncelle(Number(adisyonId), indirim);
+        revalidatePath(`/kasap_restoran/${adisyonId}`);
+        revalidatePath('/kasap_restoran');
+        revalidatePath('/mutfak');
+        return { ok: true, toplam: res.toplam, indirim: res.indirim };
+    } catch (err) {
+        console.error('adisyonIndirim:', err);
+        return { error: err.message || 'İndirim uygulanamadı.' };
+    }
+}
+
 

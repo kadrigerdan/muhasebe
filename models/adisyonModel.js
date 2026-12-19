@@ -1,5 +1,22 @@
 import { query, getConnection } from '@/database/db';
 
+// Adisyon toplamını yeniden hesaplar: SUM(kalemler) - indirim
+async function adisyonToplamYenile(conn, adisyonId) {
+    await conn.query(
+        `UPDATE adisyonlar
+        SET toplam = GREATEST(0,
+              (SELECT COALESCE(SUM(toplam), 0)
+                 FROM adisyon_kalemleri
+                WHERE adisyon_id = ?)
+              - COALESCE(indirim, 0)
+            )
+      WHERE id = ?`,
+        [adisyonId, adisyonId]
+    );
+
+}
+
+
 // Açık adisyonu getir (yoksa null)
 export async function masaAcikAdisyon(masaId) {
     const rows = await query(
@@ -128,6 +145,7 @@ export async function adisyonKalemEkle(adisyonId, urunId, adet, gramaj = null, s
                  VALUES (?, ?, ?, ?, ?, ?, 'secildi')`,
                 [adisyonId, urunId, miktarAdet, efektifGram, birimFiyat, toplam]
             );
+            await adisyonToplamYenile(conn, adisyonId);
         }
 
         await conn.query(
@@ -155,7 +173,7 @@ export async function adisyonKalemGramGuncelle(kalemId, yeniGram) {
         await conn.beginTransaction();
 
         const [kalem] = await conn.query(
-            `SELECT id, adisyon_id, birim_fiyat
+            `SELECT id, adisyon_id, birim_fiyat, indirim
          FROM adisyon_kalemleri
         WHERE id = ?`,
             [kalemId]
@@ -176,6 +194,7 @@ export async function adisyonKalemGramGuncelle(kalemId, yeniGram) {
         WHERE id = ?`,
             [gramDegeri, yeniToplam, kalemId]
         );
+        await adisyonToplamYenile(conn, adisyonId);
 
         await conn.query(
             `UPDATE adisyonlar
@@ -218,6 +237,7 @@ export async function adisyonKalemSil(kalemId) {
         WHERE id = ?`,
             [kalem.adisyon_id, kalem.adisyon_id]
         );
+        await adisyonToplamYenile(conn, adisyonId);
 
         await conn.commit();
         return { ok: true };
@@ -474,7 +494,7 @@ export async function adisyonKalemAdetGuncelle(kalemId, yeniAdet) {
         await conn.beginTransaction();
 
         const [kalem] = await conn.query(
-            'SELECT adisyon_id, birim_fiyat FROM adisyon_kalemleri WHERE id = ?',
+            'SELECT adisyon_id, birim_fiyat, indirim FROM adisyon_kalemleri WHERE id = ?',
             [kalemId]
         );
         if (!kalem) throw new Error('Kalem bulunamadı.');
@@ -482,13 +502,16 @@ export async function adisyonKalemAdetGuncelle(kalemId, yeniAdet) {
         if (Number(yeniAdet) <= 0) {
             await conn.query('DELETE FROM adisyon_kalemleri WHERE id = ?', [kalemId]);
         } else {
-            const yeniToplam = Number(kalem.birim_fiyat) * Number(yeniAdet);
+            const brutTutar = Number(kalem.birim_fiyat) * Number(yeniAdet);
+            const indirim = Number(kalem.indirim ?? 0);
+            const yeniToplam = Math.max(0, Number((brutTutar - indirim).toFixed(2)));
             await conn.query(
                 `UPDATE adisyon_kalemleri
             SET adet = ?, toplam = ?
           WHERE id = ?`,
                 [yeniAdet, yeniToplam, kalemId]
             );
+            await adisyonToplamYenile(conn, adisyonId);
         }
 
         // Adisyon toplamını yenile
@@ -608,6 +631,7 @@ export async function mutfakIptal(kalemId) {
         WHERE id = ?`,
             [kalem.adisyon_id, kalem.adisyon_id]
         );
+        await adisyonToplamYenile(conn, adisyonId);
 
         await conn.commit();
         return { ok: true };
@@ -625,7 +649,7 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
         await conn.beginTransaction();
 
         const [kalem] = await conn.query(
-            `SELECT adisyon_id, adet, gram, birim_fiyat
+            `SELECT adisyon_id, adet, gram, birim_fiyat,indirim
          FROM adisyon_kalemleri WHERE id = ?`,
             [kalemId]
         );
@@ -638,9 +662,10 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
 
         const gram = Number(kalem.gram ?? 0);
         const adet = Number(kalem.adet ?? 0);
-        const toplam = gram > 0
-            ? (gram / 1000) * fiyat      // gram bazlı: ₺/kg
-            : adet * fiyat;              // adet bazlı: ₺/adet
+        const brutTutar = gram > 0 ? (gram / 1000) * fiyat : adet * fiyat;
+        const indirim = Number(kalem.indirim ?? 0);
+        const toplam = Math.max(0, Number((brutTutar - indirim).toFixed(2)));
+
 
         await conn.query(
             `UPDATE adisyon_kalemleri
@@ -648,6 +673,7 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
         WHERE id = ?`,
             [fiyat, toplam, kalemId]
         );
+        await adisyonToplamYenile(conn, adisyonId);
 
         await conn.query(
             `UPDATE adisyonlar
@@ -659,6 +685,49 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
 
         await conn.commit();
         return { ok: true, toplam, birim_fiyat: fiyat };
+    } catch (err) {
+        await conn.rollback();
+        throw err;
+    } finally {
+        conn.release();
+    }
+}
+
+
+// Adisyon seviyesinde indirim uygula
+export async function adisyonIndirimGuncelle(adisyonId, indirimTutari) {
+    const conn = await getConnection();
+    try {
+        await conn.beginTransaction();
+
+        const [adisyon] = await conn.query(
+            'SELECT id, durum, indirim FROM adisyonlar WHERE id = ? FOR UPDATE',
+            [adisyonId]
+        );
+        if (!adisyon) throw new Error('Adisyon bulunamadı.');
+        if (adisyon.durum !== 'acik') {
+            throw new Error('Kapalı adisyona indirim uygulanamaz.');
+        }
+
+        const indirim = Number(indirimTutari);
+        if (!Number.isFinite(indirim) || indirim < 0) {
+            throw new Error('Geçerli bir indirim tutarı girin.');
+        }
+
+        await conn.query(
+            'UPDATE adisyonlar SET indirim = ? WHERE id = ?',
+            [indirim, adisyonId]
+        );
+
+        await adisyonToplamYenile(conn, adisyonId);
+
+        const [guncel] = await conn.query(
+            'SELECT toplam FROM adisyonlar WHERE id = ?',
+            [adisyonId]
+        );
+
+        await conn.commit();
+        return { ok: true, toplam: Number(guncel.toplam), indirim };
     } catch (err) {
         await conn.rollback();
         throw err;

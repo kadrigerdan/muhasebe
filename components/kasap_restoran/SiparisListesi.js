@@ -9,9 +9,9 @@ import {
   adisyonIptalAction,
   adisyonKalemAdetAction,
   adisyonKalemGramAction,
+  adisyonIndirimAction,        // 🔽 YENİ
 } from '@/actions/adisyonActions';
 import { paraFormat } from '@/lib/format';
-import FiyatInput from '@/components/FiyatInput';
 
 export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const router = useRouter();
@@ -27,6 +27,20 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const [iptalAcik, setIptalAcik] = useState(false);
   const [sebep, setSebep] = useState('musteri_iptal');
   const [adetPending, startAdet] = useTransition();
+  const [indirimPending, startIndirim] = useTransition();
+
+  // 🔽 YENİ: adisyon seviyesi indirim input state
+  const [indirimInput, setIndirimInput] = useState(
+    String(Number(adisyon.indirim ?? 0) || '')
+  );
+
+  // 🔽 Ara toplam = kalemlerin toplamı (indirim uygulanmadan önce)
+  const araToplam = adisyon.kalemler.reduce(
+    (s, k) => s + Number(k.toplam ?? 0),
+    0
+  );
+  const uygulananIndirim = Number(adisyon.indirim ?? 0);
+  const netToplam = Number(adisyon.toplam ?? 0);
 
   function otomatikKasaSec(yontem) {
     const tipMap = {
@@ -45,6 +59,23 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
       const res = await adisyonKalemSilAction(kalemId, adisyon.id);
       if (res?.error) setHata(res.error);
       else router.refresh();
+    });
+  }
+
+  // 🔽 YENİ: adisyon indirimini kaydet
+  function indirimKaydet() {
+    const yeni = Number(indirimInput) || 0;
+    if (Math.abs(yeni - uygulananIndirim) < 0.01) return;
+
+    setHata(null);
+    startIndirim(async () => {
+      const res = await adisyonIndirimAction(adisyon.id, yeni);
+      if (res?.error) {
+        setHata(res.error);
+        setIndirimInput(String(uygulananIndirim));   // geri al
+      } else {
+        router.refresh();
+      }
     });
   }
 
@@ -101,7 +132,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
     });
   }
 
-  // Bekleyen kalem (satır) ve adet
   const bekleyenKalemler = adisyon.kalemler.filter(
     (k) => k.mutfak_durum === 'secildi'
   );
@@ -113,7 +143,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
   return (
     <div className="space-y-3 mx-2">
-      {/* Masa İptal Butonu — en üstte */}
+      {/* Masa İptal Butonu */}
       <div className="flex justify-end">
         <button
           onClick={masaİptal}
@@ -124,7 +154,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
         </button>
       </div>
 
-      {/* İptal Onay Kutusu */}
       {iptalAcik && (
         <div className="border-2 border-red-400 rounded-lg p-3 bg-red-50 space-y-2">
           <div className="text-sm font-medium text-red-800">
@@ -171,7 +200,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
           <thead className="bg-gray-100">
             <tr>
               <th className="p-2 text-left">Ürün</th>
-              <th className="p-2 text-center w-16">Adet</th>
+              <th className="p-2 text-center w-20">Adet</th>
               <th className="p-2 text-right w-24">Tutar</th>
               <th className="p-2 w-12"></th>
             </tr>
@@ -179,16 +208,14 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
           <tbody>
             {adisyon.kalemler.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-4 text-center text-gray-500">
+                <td colSpan={4} className="p-4 text-center text-gray-500">
                   Henüz sipariş yok.
                 </td>
               </tr>
             )}
+
             {adisyon.kalemler.map((k) => (
               <tr key={String(k.id)} className="border-t">
-
-
-                {/* Ürün */}
                 <td className="p-2">
                   {k.urun_adi}
                   {k.mutfak_durum === 'secildi' && (
@@ -205,14 +232,11 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                   )}
                 </td>
 
-
-                {/* Adet - + */}
                 <td className="p-2">
                   <div className="flex items-center justify-center gap-1">
                     {(() => {
                       const gramajli = k.gram != null && Number(k.gram) > 0;
                       const adimGram = 10;
-
                       return (
                         <>
                           <button
@@ -222,7 +246,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                                 const res = gramajli
                                   ? await adisyonKalemGramAction(k.id, Number(k.gram) - adimGram)
                                   : await adisyonKalemAdetAction(k.id, Number(k.adet) - 1);
-
                                 if (res?.error) setHata(res.error);
                                 else router.refresh();
                               });
@@ -232,11 +255,9 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                           >
                             −
                           </button>
-
                           <span className="font-bold min-w-12 text-center text-xs sm:text-sm">
                             {gramajli ? `${Number(k.gram)}g` : String(k.adet)}
                           </span>
-
                           <button
                             type="button"
                             onClick={() => {
@@ -244,7 +265,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                                 const res = gramajli
                                   ? await adisyonKalemGramAction(k.id, Number(k.gram) + adimGram)
                                   : await adisyonKalemAdetAction(k.id, Number(k.adet) + 1);
-
                                 if (res?.error) setHata(res.error);
                                 else router.refresh();
                               });
@@ -259,11 +279,11 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     })()}
                   </div>
                 </td>
+
                 <td className="p-2 text-right font-medium">
                   {paraFormat(k.toplam)} ₺
                 </td>
 
-                {/* Sil */}
                 <td className="p-2 text-center">
                   <button
                     onClick={() => kalemSil(k.id)}
@@ -272,16 +292,63 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                   >
                     Sil
                   </button>
-
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot className="bg-gray-50 border-t-2">
+            {/* Ara Toplam */}
             <tr>
-              <td colSpan={3} className="p-3 text-right font-bold">Toplam:</td>
-              <td className="p-3 text-right font-bold text-lg">
-                {paraFormat(adisyon.toplam)} ₺
+              <td colSpan={2} className="p-2 text-right text-sm text-gray-600">
+                Ara Toplam:
+              </td>
+              <td className="p-2 text-right font-medium">
+                {paraFormat(araToplam)} ₺
+              </td>
+              <td></td>
+            </tr>
+
+            {/* İndirim */}
+            <tr>
+              <td colSpan={2} className="p-2 text-right text-sm text-gray-600">
+                İndirim:
+              </td>
+              <td className="p-2 text-right">
+                <div className="flex items-center justify-end gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    disabled={indirimPending || adisyon.kalemler.length === 0}
+                    value={indirimInput}
+                    onChange={(e) => setIndirimInput(e.target.value)}
+                    onBlur={indirimKaydet}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        indirimKaydet();
+                      }
+                      if (e.key === 'Escape') {
+                        setIndirimInput(String(uygulananIndirim));
+                      }
+                    }}
+                    className="w-24 border border-amber-500 rounded px-2 py-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
+                    title="İndirim tutarı (₺). Değiştirince Enter'a basın veya dışarı tıklayın."
+                  />
+                  <span className="text-sm text-gray-500">₺</span>
+                </div>
+              </td>
+              <td></td>
+            </tr>
+
+            {/* Net Toplam */}
+            <tr className="border-t">
+              <td colSpan={2} className="p-3 text-right font-bold text-base">
+                TOPLAM:
+              </td>
+              <td className="p-3 text-right font-bold text-lg text-green-700">
+                {paraFormat(netToplam)} ₺
               </td>
               <td></td>
             </tr>
@@ -289,14 +356,12 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
         </table>
       </div>
 
-      {/* Başarı mesajı */}
       {basari && (
         <div className="bg-green-100 text-green-700 p-2 rounded text-sm">
           {basari}
         </div>
       )}
 
-      {/* Mutfağa Gönder — sadece bekleyen varsa */}
       {bekleyenKalemSayi > 0 && (
         <div className="border-2 border-orange-400 rounded-lg p-3 bg-orange-50 space-y-2">
           <div className="text-sm text-orange-700 font-medium">
@@ -314,17 +379,15 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
         </div>
       )}
 
-      {/* Ödeme Al */}
       {adisyon.kalemler.length > 0 && !odemeAcik && (
         <button
           onClick={() => setOdemeAcik(true)}
           className="w-full bg-green-600 text-white py-3 rounded-lg font-bold hover:bg-green-700"
         >
-          💰 Ödeme Al ({paraFormat(adisyon.toplam)} ₺)
+          💰 Ödeme Al ({paraFormat(netToplam)} ₺)
         </button>
       )}
 
-      {/* Ödeme Formu */}
       {odemeAcik && (
         <div className="border-2 border-green-500 rounded-lg p-4 bg-green-50 space-y-3">
           <h4 className="font-bold text-green-800">Ödeme Bilgileri</h4>
@@ -346,8 +409,8 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     otomatikKasaSec(o.v);
                   }}
                   className={`border-2 rounded-lg py-2 font-medium transition ${odemeYontemi === o.v
-                    ? 'bg-green-600 text-white border-green-700'
-                    : 'bg-white border-gray-300 hover:border-green-400'
+                      ? 'bg-green-600 text-white border-green-700'
+                      : 'bg-white border-gray-300 hover:border-green-400'
                     }`}
                 >
                   {o.l}
