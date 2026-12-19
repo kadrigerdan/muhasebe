@@ -30,7 +30,7 @@ export default async function SiparisSayfasi({ params }) {
 
   const [urunler, kasaHesaplari] = await Promise.all([
     query(
-      `SELECT u.id, u.urun_adi, u.varsayilan_satis_fiyati,
+      `SELECT u.id, u.urun_adi,u.satis_birimi, u.standart_gram, u.varsayilan_satis_fiyati,
       COALESCE(us.stok, 0) AS stok
          FROM urunler u
          LEFT JOIN depolar d ON LOWER(d.ad) LIKE '%restoran%'

@@ -53,9 +53,10 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     const kgSayi = kgDeger !== null ? sayiParseEt(kgDeger) : kgDegeriAl(u.id);
     const kgVar = kgSayi !== null && Number.isFinite(kgSayi) && kgSayi > 0;
 
-    const efektifKg = kgVar ? kgSayi : 1;
+    // Kg/adet fark etmez — mantık aynı: miktar × birim fiyat
+    const efektifMiktar = kgVar ? kgSayi : 1;
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
-    const bazTutar = Number((efektifKg * birimFiyat).toFixed(2));
+    const bazTutar = Number((efektifMiktar * birimFiyat).toFixed(2));
     const indirim = indirimTutariAl(u.id);
 
     return Math.max(0, Number((bazTutar - indirim).toFixed(2)));
@@ -89,6 +90,9 @@ export default function UrunButonlari({ adisyonId, urunler }) {
 
   function fiyatiOnaylaVeEkle(urun) {
     const stok = stokDegeriAl(urun);
+    const birim = urun.satis_birimi === 'kg' ? 'kg' : 'adet';   // 🔽 YENİ
+    const kgMi = birim === 'kg';
+
     if (stok <= 0) {
       setUyariPopup({
         baslik: 'Stok Yok',
@@ -98,31 +102,36 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     }
 
     const kgDeger = kgDegeriAl(urun.id);
-    if (kgDeger !== null && kgDeger > stok) {
+    const efektifMiktar = kgDeger !== null ? kgDeger : 1;
+
+    // 🔽 Stok kontrolü artık default 1 birimi de kapsıyor + mesajlar birime göre
+    if (efektifMiktar > stok) {
       setUyariPopup({
         baslik: 'Stok Yetersiz',
-        mesaj: `${urun.urun_adi} için girilen miktar (${kgDeger} kg), mevcut stoktan (${stok} kg) fazla olamaz.`,
+        mesaj: kgDeger === null
+          ? `${urun.urun_adi} için yeterli stok yok (mevcut: ${stok} ${birim}). Varsayılan 1 ${birim} yerine lütfen 1 ${birim} veya daha az bir miktar girin.`
+          : `${urun.urun_adi} için girilen miktar (${kgDeger} ${birim}), mevcut stoktan (${stok} ${birim}) fazla olamaz.`,
       });
       return;
     }
 
-    const gramaj = kgDeger !== null ? Math.round(kgDeger * 1000) : null;
+    // 🔽 Gramaj SADECE kg ürünlerde hesaplanır; adet ürünlerde null
+    const gramaj = kgMi && kgDeger !== null ? Math.round(kgDeger * 1000) : null;
 
     const rawFiyat = fiyatMap?.[urun.id] ?? fiyatMap?.[String(urun.id)];
     const girilenSayi = sayiParseEt(rawFiyat);
     const ozelFiyatVar = Number.isFinite(girilenSayi) && girilenSayi > 0;
 
     const cigFiyat = Number(urun.varsayilan_satis_fiyati ?? 0);
-    const efektifKg = kgDeger !== null ? kgDeger : 1;
     const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
     const indirim = indirimTutariAl(urun.id);
 
-    const bazTutar = efektifKg * birimFiyat;
+    const bazTutar = efektifMiktar * birimFiyat;
     const netToplamTutar = Math.max(0, bazTutar - indirim);
 
     const modeleGidecekBirimFiyat =
-      indirim > 0 && efektifKg > 0
-        ? Number((netToplamTutar / efektifKg).toFixed(2))
+      indirim > 0 && efektifMiktar > 0
+        ? Number((netToplamTutar / efektifMiktar).toFixed(2))
         : Number(birimFiyat.toFixed(2));
 
     urunEkle(urun, {
@@ -153,12 +162,17 @@ export default function UrunButonlari({ adisyonId, urunler }) {
           const kgDeger = kgDegeriAl(u.id);
           const netFiyat = hesaplananNetFiyat(u, kgDeger);
 
+          // 🔽 YENİ: birim
+          const birim = u.satis_birimi === 'kg' ? 'kg' : 'adet';
+          const kgMi = birim === 'kg';
+          const stepDegeri = kgMi ? '0.05' : '1';
+          const minDegeri = kgMi ? '0' : '1';
+
           return (
             <div
               key={String(u.id)}
               className="grid-cols-1 sm:grid-cols-3 min-w-0 border-2 border-green-800 rounded-lg p-1.5 bg-white"
             >
-              {/* Ana Ürün Kartı */}
               <button
                 type="button"
                 onClick={() => fiyatiOnaylaVeEkle(u)}
@@ -172,11 +186,12 @@ export default function UrunButonlari({ adisyonId, urunler }) {
               >
                 <div className="font-bold text-lg mb-1 truncate">{u.urun_adi}</div>
 
+                {/* 🔽 stok gösterimi birime göre */}
                 <div
                   className={`text-sm font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
                     }`}
                 >
-                  {stoktaYok ? '✕ Stokta yok' : ` Stok: ${stok} kg`}
+                  {stoktaYok ? '✕ Stokta yok' : ` Stok: ${stok} ${birim}`}
                 </div>
 
                 <div className="flex gap-1 justify-center">
@@ -187,17 +202,16 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                 </div>
               </button>
 
-              {/* Kg + Fiyat + İndirim */}
               <div
                 className="grid grid-cols-3 mt-2 items-center gap-1 min-w-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
                   type="number"
-                  min="0"
+                  min={minDegeri}
                   max={stok > 0 ? stok : undefined}
-                  step="0.05"
-                  placeholder="Kg"
+                  step={stepDegeri}
+                  placeholder={kgMi ? 'Kg' : 'Adet'}
                   disabled={pending || stoktaYok}
                   value={kgMap[u.id] ?? ''}
                   onChange={(e) => {
@@ -210,7 +224,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                     if (Number.isFinite(sayi) && sayi > stok) {
                       setUyariPopup({
                         baslik: 'Stok Aşımı',
-                        mesaj: `${u.urun_adi} için en fazla ${stok} kg girebilirsiniz.`,
+                        mesaj: `${u.urun_adi} için en fazla ${stok} ${birim} girebilirsiniz.`,
                       });
                       return;
                     }
@@ -264,7 +278,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                 />
               </div>
 
-              {/* Tutar + Hesapla aynı satırda */}
               <div className="grid grid-cols-3 items-center gap-1 min-w-0 mt-1">
                 <div
                   className={`col-span-2 min-w-0 text-sm font-semibold rounded-sm px-1.5 py-0.5  ${stoktaYok
