@@ -1,28 +1,45 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { adisyonKalemAdetAction, adisyonKalemGramAction, } from '@/actions/adisyonActions';
+import {
+  adisyonKalemAdetAction,
+  adisyonKalemGramAction,
+} from '@/actions/adisyonActions';
 
-export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata }) {
+export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata, onDegisti }) {
   const gramajli = kalem.gram != null && Number(kalem.gram) > 0;
   const mevcutDeger = gramajli ? Number(kalem.gram) : Number(kalem.adet ?? 1);
 
   const [deger, setDeger] = useState(String(mevcutDeger));
   const [pending, start] = useTransition();
 
-  // Dışarıdan (router.refresh sonrası) kalem güncellenirse input'u senkronla
   useEffect(() => {
     setDeger(String(mevcutDeger));
   }, [mevcutDeger]);
 
+  function handleChange(e) {
+    const val = e.target.value;
+    setDeger(val);
+    // 🔽 Yazarken üst bileşene "şu an bu değer" bilgisini ver
+    // Sayı geçerliyse sayı olarak, değilse null
+    const sayi = Number(String(val).replace(',', '.'));
+    onDegisti?.(kalemId, Number.isFinite(sayi) && sayi > 0 ? sayi : null);
+  }
+
   function kaydet() {
+    if (pending) return;
+
     const sayi = Number(String(deger).replace(',', '.'));
     if (!Number.isFinite(sayi) || sayi <= 0) {
       onHata?.('Geçerli bir miktar girin.');
       setDeger(String(mevcutDeger));
+      onDegisti?.(kalemId, null);   // 🔽 taslağı temizle
       return;
     }
-    if (Math.abs(sayi - mevcutDeger) < 0.001) return;   // değişmedi
+    if (Math.abs(sayi - mevcutDeger) < 0.001) {
+      onDegisti?.(kalemId, null);   // değişmedi, taslak gerekmez
+      return;
+    }
 
     start(async () => {
       const res = gramajli
@@ -32,7 +49,9 @@ export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata }) {
       if (res?.error) {
         onHata?.(res.error);
         setDeger(String(mevcutDeger));
+        onDegisti?.(kalemId, null);
       } else {
+        onDegisti?.(kalemId, null);   // kaydedildi, taslak temizlendi
         onGuncellendi?.();
       }
     });
@@ -45,7 +64,8 @@ export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata }) {
         min={gramajli ? '10' : '1'}
         step={gramajli ? '10' : '1'}
         value={deger}
-        onChange={(e) => setDeger(e.target.value)}
+        onChange={handleChange}
+        onFocus={(e) => e.target.select()}          // 🔽 odaklanınca tümünü seç
         onBlur={kaydet}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -54,16 +74,13 @@ export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata }) {
           }
           if (e.key === 'Escape') {
             setDeger(String(mevcutDeger));
+            onDegisti?.(kalemId, null);
             e.currentTarget.blur();
           }
         }}
         disabled={pending}
-        title={
-          gramajli
-            ? 'Gram cinsinden (500 = yarım kilo, 1000 = 1 kilo)'
-            : 'Adet'
-        }
-        className="w-20 border rounded p-1.5 text-xs text-center bg-white disabled:opacity-50"
+        title={gramajli ? 'Gram cinsinden (1000 = 1 kg)' : 'Adet'}
+        className="w-14 border rounded px-1.5 py-1 text-xs text-center bg-white disabled:opacity-50"
       />
       <span className="text-[10px] text-gray-500">
         {gramajli ? 'gram' : 'adet'}

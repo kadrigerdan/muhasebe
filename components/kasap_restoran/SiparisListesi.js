@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   adisyonKalemSilAction,
@@ -27,18 +27,31 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const [iptalAcik, setIptalAcik] = useState(false);
   const [sebep, setSebep] = useState('musteri_iptal');
   const [indirimPending, startIndirim] = useTransition();
+  // 🔽 YENİ: yazarken girilen taslak değerler
+  const [miktarTaslak, setMiktarTaslak] = useState({});   // { [kalemId]: 250 }
+  const [fiyatTaslak, setFiyatTaslak] = useState({});     // { [kalemId]: 1500 }
 
   const [indirimInput, setIndirimInput] = useState(
     String(Number(adisyon.indirim ?? 0) || '')
   );
 
   const araToplam = adisyon.kalemler.reduce(
-    (s, k) => s + Number(k.toplam ?? 0),
+    (s, k) => s + canliTutar(k).tutar,
     0
   );
   const uygulananIndirim = Number(adisyon.indirim ?? 0);
-  const netToplam = Number(adisyon.toplam ?? 0);
 
+  // 🔽 YENİ: input'a yazılan indirimi parse et
+  const yazilanIndirim = Number(String(indirimInput).replace(',', '.'));
+  const gecerliIndirim = Number.isFinite(yazilanIndirim) && yazilanIndirim >= 0
+    ? yazilanIndirim
+    : uygulananIndirim;
+
+  // 🔽 GÜNCELLENDİ: canlı net toplam
+  const netToplam = Math.max(0, Number((araToplam - gecerliIndirim).toFixed(2)));
+
+  // 🔽 YENİ: taslak göstergesi için
+  const indirimTaslakVar = Math.abs(gecerliIndirim - uygulananIndirim) > 0.01;
   function otomatikKasaSec(yontem) {
     const tipMap = {
       nakit: 'nakit',
@@ -129,6 +142,24 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
     });
   }
 
+  function miktarDegisti(kalemId, yeni) {
+    setMiktarTaslak((prev) => {
+      const n = { ...prev };
+      if (yeni === null || yeni === undefined) delete n[kalemId];
+      else n[kalemId] = yeni;
+      return n;
+    });
+  }
+
+  function fiyatDegisti(kalemId, yeni) {
+    setFiyatTaslak((prev) => {
+      const n = { ...prev };
+      if (yeni === null || yeni === undefined) delete n[kalemId];
+      else n[kalemId] = yeni;
+      return n;
+    });
+  }
+
   const bekleyenKalemler = adisyon.kalemler.filter(
     (k) => k.mutfak_durum === 'secildi'
   );
@@ -137,6 +168,37 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
     (s, k) => s + Number(k.adet),
     0
   );
+
+  // k: kalem nesnesi
+  function canliTutar(k) {
+    const gramajli = k.gram != null && Number(k.gram) > 0;
+
+    // Miktar: taslakta varsa o, yoksa kalemdeki
+    const miktarTaslakVar = miktarTaslak[k.id] !== undefined;
+    const miktar = miktarTaslakVar ? miktarTaslak[k.id] : Number(gramajli ? k.gram : k.adet);
+
+    // Fiyat: taslakta varsa o, yoksa kalemdeki
+    const fiyatTaslakVar = fiyatTaslak[k.id] !== undefined;
+    const fiyat = fiyatTaslakVar ? fiyatTaslak[k.id] : Number(k.birim_fiyat);
+
+    // Tutar hesabı
+    const tutar = gramajli
+      ? (miktar / 1000) * fiyat
+      : miktar * fiyat;
+
+    return {
+      tutar: Number(tutar.toFixed(2)),
+      miktar,
+      fiyat,
+      taslakVar: miktarTaslakVar || fiyatTaslakVar,
+    };
+  }
+
+  useEffect(() => {
+    // adisyon toplamı değişince (kalem ekle/sil, refresh) taslaklar sıfırlansın
+    setMiktarTaslak({});
+    setFiyatTaslak({});
+  }, [adisyon.id, adisyon.toplam]);
 
   return (
     <div className="space-y-3 mx-2">
@@ -197,17 +259,17 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
           <table className="w-full text-sm ">
             <thead className="bg-gray-100">
               <tr>
-                <th className="p-2 text-center">Ürün</th>
-                <th className="p-2 text-center ">Birim Fiyat</th>
-                <th className="p-2 text-center">Miktar</th>
-                <th className="p-2 text-center ">Tutar</th>
-                <th className="p-2 w-12"></th>
+                <th className=" text-center">Ürün</th>
+                <th className=" text-center ">Birim Fiyat</th>
+                <th className=" text-center">Miktar</th>
+                <th className=" text-center ">Tutar</th>
+                <th className=" w-12"></th>
               </tr>
             </thead>
             <tbody>
               {adisyon.kalemler.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-gray-500">
+                  <td colSpan={5} className="p-2 text-center text-gray-500">
                     Henüz sipariş yok.
                   </td>
                 </tr>
@@ -220,19 +282,23 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                   <tr key={String(k.id)} className="border-t">
                     <td className="p-2">
                       {k.urun_adi}
+                      {canliTutar(k).taslakVar && (
+                        <span className="ml-1 text-xs text-blue-600">✎ kaydedilmedi</span>
+                      )}
                       {k.mutfak_durum === 'secildi' && (
-                        <span className="ml-2 text-xs text-orange-600">🔔 bekliyor</span>
+                        <span className="ml-1 text-xs text-orange-600">🔔 bekliyor</span>
                       )}
                       {k.mutfak_durum === 'bekliyor' && (
-                        <span className="ml-2 text-xs text-blue-600">🍳 mutfakta</span>
+                        <span className="ml-1 text-xs text-blue-600">🍳 mutfakta</span>
                       )}
                       {k.mutfak_durum === 'hazir' && (
-                        <span className="ml-2 text-xs text-green-600">✓ hazır</span>
+                        <span className="ml-1 text-xs text-green-600">✓ hazır</span>
                       )}
                       {k.mutfak_durum === 'servis' && (
-                        <span className="ml-2 text-xs text-gray-500">✓ servis edildi</span>
+                        <span className="ml-1 text-xs text-gray-500">✓ servis edildi</span>
                       )}
                     </td>
+
 
 
 
@@ -243,11 +309,14 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                         mevcutFiyat={k.birim_fiyat}
                         onGuncellendi={() => router.refresh()}
                         onHata={(msg) => setHata(msg)}
+                        onDegisti={fiyatDegisti}           // 🔽 YENİ
                       />
                       <div className="text-[10px] text-center text-gray-500 mt-0.5">
                         {gramajli ? '₺/kg' : '₺/adet'}
                       </div>
                     </td>
+
+
 
                     {/* Miktar — kg veya adet (yazılabilir input) */}
                     <td className="p-1 text-center">
@@ -256,12 +325,24 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                         kalem={k}
                         onGuncellendi={() => router.refresh()}
                         onHata={(msg) => setHata(msg)}
+                        onDegisti={miktarDegisti}          // 🔽 YENİ
                       />
                     </td>
 
+
+
+
+
                     {/* Tutar */}
                     <td className="p-1 text-center font-medium">
-                      {paraFormat(k.toplam)} ₺
+                      {(() => {
+                        const { tutar, taslakVar } = canliTutar(k);
+                        return (
+                          <span className={taslakVar ? 'text-blue-600 font-bold' : ''}>
+                            {paraFormat(tutar)} ₺
+                          </span>
+                        );
+                      })()}
                     </td>
 
                     <td className="p-2 text-center">
@@ -293,7 +374,11 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
               <tr>
                 <td colSpan={2} className="p-1 text-right text-sm text-gray-600">
                   İndirim:
+                  {indirimTaslakVar && (
+                    <span className="ml-2 text-xs text-blue-600">✎ kaydedilmedi</span>
+                  )}
                 </td>
+
                 <td className="p-2 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <input
@@ -304,6 +389,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                       disabled={indirimPending || adisyon.kalemler.length === 0}
                       value={indirimInput}
                       onChange={(e) => setIndirimInput(e.target.value)}
+                      onFocus={(e) => e.target.select()}
                       onBlur={indirimKaydet}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -314,7 +400,8 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                           setIndirimInput(String(uygulananIndirim));
                         }
                       }}
-                      className="w-24 border border-amber-500 rounded px-2 py-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
+                      className={`w-24 border rounded p-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400 ${indirimTaslakVar ? 'border-blue-500 ring-1 ring-blue-300' : 'border-amber-500'
+                        }`}
                       title="İndirim tutarı (₺). Değiştirince Enter'a basın veya dışarı tıklayın."
                     />
                     <span className="text-md text-gray-500">₺</span>
@@ -325,10 +412,10 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
               {/* Net Toplam */}
               <tr className="border-t">
-                <td colSpan={3} className="p-3 text-right font-bold text-base">
+                <td colSpan={3} className="p-2 text-right font-bold text-base">
                   TOPLAM:
                 </td>
-                <td className="p-3 text-right font-bold text-lg text-green-700">
+                <td className="p-2 text-right font-bold text-lg text-green-700">
                   {paraFormat(netToplam)} ₺
                 </td>
                 <td></td>
@@ -345,7 +432,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
       )}
 
       {bekleyenKalemSayi > 0 && (
-        <div className="border-2 border-orange-400 rounded-lg p-3 bg-orange-50 space-y-2">
+        <div className="border-2 border-orange-400 rounded-lg p-2 bg-orange-50 space-y-2">
           <div className="text-sm text-orange-700 font-medium">
             🔔 {bekleyenKalemSayi} kalem ({bekleyenAdet} adet) mutfağa gönderilmeyi bekliyor
           </div>
@@ -371,7 +458,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
       )}
 
       {odemeAcik && (
-        <div className="border-2 border-green-500 rounded-lg p-4 bg-green-50 space-y-3">
+        <div className="border-2 border-green-500 rounded-lg p-2 bg-green-50 space-y-3">
           <h4 className="font-bold text-green-800">Ödeme Bilgileri</h4>
 
           <div>
