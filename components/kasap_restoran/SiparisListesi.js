@@ -7,11 +7,11 @@ import {
   adisyonKapatAction,
   mutfagaGonderAction,
   adisyonIptalAction,
-  adisyonKalemAdetAction,
-  adisyonKalemGramAction,
-  adisyonIndirimAction,        // 🔽 YENİ
+  adisyonIndirimAction,
 } from '@/actions/adisyonActions';
 import { paraFormat } from '@/lib/format';
+import FiyatInput from '@/components/FiyatInput';
+import MiktarInput from '@/components/kasap_restoran/MiktarInput';
 
 export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const router = useRouter();
@@ -26,15 +26,12 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   const [basari, setBasari] = useState(null);
   const [iptalAcik, setIptalAcik] = useState(false);
   const [sebep, setSebep] = useState('musteri_iptal');
-  const [adetPending, startAdet] = useTransition();
   const [indirimPending, startIndirim] = useTransition();
 
-  // 🔽 YENİ: adisyon seviyesi indirim input state
   const [indirimInput, setIndirimInput] = useState(
     String(Number(adisyon.indirim ?? 0) || '')
   );
 
-  // 🔽 Ara toplam = kalemlerin toplamı (indirim uygulanmadan önce)
   const araToplam = adisyon.kalemler.reduce(
     (s, k) => s + Number(k.toplam ?? 0),
     0
@@ -62,7 +59,6 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
     });
   }
 
-  // 🔽 YENİ: adisyon indirimini kaydet
   function indirimKaydet() {
     const yeni = Number(indirimInput) || 0;
     if (Math.abs(yeni - uygulananIndirim) < 0.01) return;
@@ -72,12 +68,13 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
       const res = await adisyonIndirimAction(adisyon.id, yeni);
       if (res?.error) {
         setHata(res.error);
-        setIndirimInput(String(uygulananIndirim));   // geri al
+        setIndirimInput(String(uygulananIndirim));
       } else {
         router.refresh();
       }
     });
   }
+
 
   function odemeAl() {
     setHata(null);
@@ -144,7 +141,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   return (
     <div className="space-y-3 mx-2">
       {/* Masa İptal Butonu */}
-      <div className="flex justify-end">
+      <div className="flex justify-center">
         <button
           onClick={masaİptal}
           disabled={iptalPending}
@@ -196,164 +193,149 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
       )}
 
       <div className="border rounded-lg bg-white overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-100">
-            <tr>
-              <th className="p-2 text-left">Ürün</th>
-              <th className="p-2 text-center w-20">Adet</th>
-              <th className="p-2 text-right w-24">Tutar</th>
-              <th className="p-2 w-12"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {adisyon.kalemler.length === 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm ">
+            <thead className="bg-gray-100">
               <tr>
-                <td colSpan={4} className="p-4 text-center text-gray-500">
-                  Henüz sipariş yok.
-                </td>
+                <th className="p-2 text-center">Ürün</th>
+                <th className="p-2 text-center ">Birim Fiyat</th>
+                <th className="p-2 text-center">Miktar</th>
+                <th className="p-2 text-center ">Tutar</th>
+                <th className="p-2 w-12"></th>
               </tr>
-            )}
+            </thead>
+            <tbody>
+              {adisyon.kalemler.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="p-4 text-center text-gray-500">
+                    Henüz sipariş yok.
+                  </td>
+                </tr>
+              )}
 
-            {adisyon.kalemler.map((k) => (
-              <tr key={String(k.id)} className="border-t">
-                <td className="p-2">
-                  {k.urun_adi}
-                  {k.mutfak_durum === 'secildi' && (
-                    <span className="ml-2 text-xs text-orange-600">🔔 bekliyor</span>
-                  )}
-                  {k.mutfak_durum === 'bekliyor' && (
-                    <span className="ml-2 text-xs text-blue-600">🍳 mutfakta</span>
-                  )}
-                  {k.mutfak_durum === 'hazir' && (
-                    <span className="ml-2 text-xs text-green-600">✓ hazır</span>
-                  )}
-                  {k.mutfak_durum === 'servis' && (
-                    <span className="ml-2 text-xs text-gray-500">✓ servis edildi</span>
-                  )}
+              {adisyon.kalemler.map((k) => {
+                const gramajli = k.gram != null && Number(k.gram) > 0;
+
+                return (
+                  <tr key={String(k.id)} className="border-t">
+                    <td className="p-2">
+                      {k.urun_adi}
+                      {k.mutfak_durum === 'secildi' && (
+                        <span className="ml-2 text-xs text-orange-600">🔔 bekliyor</span>
+                      )}
+                      {k.mutfak_durum === 'bekliyor' && (
+                        <span className="ml-2 text-xs text-blue-600">🍳 mutfakta</span>
+                      )}
+                      {k.mutfak_durum === 'hazir' && (
+                        <span className="ml-2 text-xs text-green-600">✓ hazır</span>
+                      )}
+                      {k.mutfak_durum === 'servis' && (
+                        <span className="ml-2 text-xs text-gray-500">✓ servis edildi</span>
+                      )}
+                    </td>
+
+
+
+                    {/* Birim Fiyat — FiyatInput */}
+                    <td className="p-1 text-center">
+                      <FiyatInput
+                        kalemId={k.id}
+                        mevcutFiyat={k.birim_fiyat}
+                        onGuncellendi={() => router.refresh()}
+                        onHata={(msg) => setHata(msg)}
+                      />
+                      <div className="text-[10px] text-center text-gray-500 mt-0.5">
+                        {gramajli ? '₺/kg' : '₺/adet'}
+                      </div>
+                    </td>
+
+                    {/* Miktar — kg veya adet (yazılabilir input) */}
+                    <td className="p-1 text-center">
+                      <MiktarInput
+                        kalemId={k.id}
+                        kalem={k}
+                        onGuncellendi={() => router.refresh()}
+                        onHata={(msg) => setHata(msg)}
+                      />
+                    </td>
+
+                    {/* Tutar */}
+                    <td className="p-1 text-center font-medium">
+                      {paraFormat(k.toplam)} ₺
+                    </td>
+
+                    <td className="p-2 text-center">
+                      <button
+                        onClick={() => kalemSil(k.id)}
+                        disabled={silPending}
+                        className="text-red-600 hover:underline text-xs disabled:opacity-50"
+                      >
+                        Sil
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot className="bg-gray-50 border-t-2">
+              {/* Ara Toplam */}
+              <tr>
+                <td colSpan={3} className="p-2 text-right text-sm text-gray-600">
+                  Ara Toplam:
                 </td>
+                <td className="p-1 text-center font-medium">
+                  {paraFormat(araToplam)} ₺
+                </td>
+                <td></td>
+              </tr>
 
-                <td className="p-2">
-                  <div className="flex items-center justify-center gap-1">
-                    {(() => {
-                      const gramajli = k.gram != null && Number(k.gram) > 0;
-                      const adimGram = 10;
-                      return (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              startAdet(async () => {
-                                const res = gramajli
-                                  ? await adisyonKalemGramAction(k.id, Number(k.gram) - adimGram)
-                                  : await adisyonKalemAdetAction(k.id, Number(k.adet) - 1);
-                                if (res?.error) setHata(res.error);
-                                else router.refresh();
-                              });
-                            }}
-                            disabled={adetPending}
-                            className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
-                          >
-                            −
-                          </button>
-                          <span className="font-bold min-w-12 text-center text-xs sm:text-sm">
-                            {gramajli ? `${Number(k.gram)}g` : String(k.adet)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              startAdet(async () => {
-                                const res = gramajli
-                                  ? await adisyonKalemGramAction(k.id, Number(k.gram) + adimGram)
-                                  : await adisyonKalemAdetAction(k.id, Number(k.adet) + 1);
-                                if (res?.error) setHata(res.error);
-                                else router.refresh();
-                              });
-                            }}
-                            disabled={adetPending}
-                            className="w-7 h-7 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 font-bold"
-                          >
-                            +
-                          </button>
-                        </>
-                      );
-                    })()}
+              {/* İndirim */}
+              <tr>
+                <td colSpan={2} className="p-1 text-right text-sm text-gray-600">
+                  İndirim:
+                </td>
+                <td className="p-2 text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0"
+                      disabled={indirimPending || adisyon.kalemler.length === 0}
+                      value={indirimInput}
+                      onChange={(e) => setIndirimInput(e.target.value)}
+                      onBlur={indirimKaydet}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          indirimKaydet();
+                        }
+                        if (e.key === 'Escape') {
+                          setIndirimInput(String(uygulananIndirim));
+                        }
+                      }}
+                      className="w-24 border border-amber-500 rounded px-2 py-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
+                      title="İndirim tutarı (₺). Değiştirince Enter'a basın veya dışarı tıklayın."
+                    />
+                    <span className="text-md text-gray-500">₺</span>
                   </div>
                 </td>
-
-                <td className="p-2 text-right font-medium">
-                  {paraFormat(k.toplam)} ₺
-                </td>
-
-                <td className="p-2 text-center">
-                  <button
-                    onClick={() => kalemSil(k.id)}
-                    disabled={silPending}
-                    className="text-red-600 hover:underline text-xs disabled:opacity-50"
-                  >
-                    Sil
-                  </button>
-                </td>
+                <td></td>
               </tr>
-            ))}
-          </tbody>
-          <tfoot className="bg-gray-50 border-t-2">
-            {/* Ara Toplam */}
-            <tr>
-              <td colSpan={2} className="p-2 text-right text-sm text-gray-600">
-                Ara Toplam:
-              </td>
-              <td className="p-2 text-right font-medium">
-                {paraFormat(araToplam)} ₺
-              </td>
-              <td></td>
-            </tr>
 
-            {/* İndirim */}
-            <tr>
-              <td colSpan={2} className="p-2 text-right text-sm text-gray-600">
-                İndirim:
-              </td>
-              <td className="p-2 text-right">
-                <div className="flex items-center justify-end gap-1">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0"
-                    disabled={indirimPending || adisyon.kalemler.length === 0}
-                    value={indirimInput}
-                    onChange={(e) => setIndirimInput(e.target.value)}
-                    onBlur={indirimKaydet}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        indirimKaydet();
-                      }
-                      if (e.key === 'Escape') {
-                        setIndirimInput(String(uygulananIndirim));
-                      }
-                    }}
-                    className="w-24 border border-amber-500 rounded px-2 py-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400"
-                    title="İndirim tutarı (₺). Değiştirince Enter'a basın veya dışarı tıklayın."
-                  />
-                  <span className="text-sm text-gray-500">₺</span>
-                </div>
-              </td>
-              <td></td>
-            </tr>
-
-            {/* Net Toplam */}
-            <tr className="border-t">
-              <td colSpan={2} className="p-3 text-right font-bold text-base">
-                TOPLAM:
-              </td>
-              <td className="p-3 text-right font-bold text-lg text-green-700">
-                {paraFormat(netToplam)} ₺
-              </td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
+              {/* Net Toplam */}
+              <tr className="border-t">
+                <td colSpan={3} className="p-3 text-right font-bold text-base">
+                  TOPLAM:
+                </td>
+                <td className="p-3 text-right font-bold text-lg text-green-700">
+                  {paraFormat(netToplam)} ₺
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
 
       {basari && (
@@ -409,8 +391,8 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                     otomatikKasaSec(o.v);
                   }}
                   className={`border-2 rounded-lg py-2 font-medium transition ${odemeYontemi === o.v
-                      ? 'bg-green-600 text-white border-green-700'
-                      : 'bg-white border-gray-300 hover:border-green-400'
+                    ? 'bg-green-600 text-white border-green-700'
+                    : 'bg-white border-gray-300 hover:border-green-400'
                     }`}
                 >
                   {o.l}

@@ -5,21 +5,11 @@ import { useRouter } from 'next/navigation';
 import { adisyonKalemEkleAction } from '@/actions/adisyonActions';
 import { paraFormat } from '@/lib/format';
 
-function sayiParseEt(deger) {
-  if (deger === undefined || deger === null) return NaN;
-  const metin = String(deger).replace(',', '.').trim();
-  if (metin === '') return NaN;
-  return Number(metin);
-}
-
 export default function UrunButonlari({ adisyonId, urunler }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [hata, setHata] = useState(null);
   const [eklenenId, setEklenenId] = useState(null);
-
-  const [kgMap, setKgMap] = useState({});
-  const [fiyatMap, setFiyatMap] = useState({});
   const [uyariPopup, setUyariPopup] = useState(null);
 
   function stokDegeriAl(u) {
@@ -28,30 +18,6 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         ? u.urun_stok.stok
         : (u.urun_stok ?? u.kasap_restoran_stok ?? u.stok ?? 0)
     );
-  }
-
-  function kgDegeriAl(urunId) {
-    const raw = kgMap?.[urunId] ?? kgMap?.[String(urunId)];
-    const sayi = sayiParseEt(raw);
-    return Number.isFinite(sayi) && sayi > 0 ? sayi : null;
-  }
-
-
-  function hesaplananNetFiyat(u, kgDeger = null) {
-    const rawFiyat = fiyatMap?.[u.id] ?? fiyatMap?.[String(u.id)];
-    const girilenSayi = sayiParseEt(rawFiyat);
-    const ozelFiyatVar = Number.isFinite(girilenSayi) && girilenSayi > 0;
-
-    const cigFiyat = Number(u.varsayilan_satis_fiyati ?? 0);
-    const kgSayi = kgDeger !== null ? sayiParseEt(kgDeger) : kgDegeriAl(u.id);
-    const kgVar = kgSayi !== null && Number.isFinite(kgSayi) && kgSayi > 0;
-
-    // Kg/adet fark etmez — mantık aynı: miktar × birim fiyat
-    const efektifMiktar = kgVar ? kgSayi : 1;
-    const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
-    const bazTutar = Number((efektifMiktar * birimFiyat).toFixed(2));
-
-    return Math.max(0, Number((bazTutar).toFixed(2)));
   }
 
   function urunEkle(urun, { adet = 1, gramaj = null, satisFiyati = null } = {}) {
@@ -80,11 +46,9 @@ export default function UrunButonlari({ adisyonId, urunler }) {
     });
   }
 
-  function fiyatiOnaylaVeEkle(urun) {
+  // 🔽 Ürün kartı tıklandı → varsayılan miktar ve fiyatla siparişe ekle
+  function urunuEkleTikla(urun) {
     const stok = stokDegeriAl(urun);
-    const birim = urun.satis_birimi === 'kg' ? 'kg' : 'adet';   // 🔽 YENİ
-    const kgMi = birim === 'kg';
-
     if (stok <= 0) {
       setUyariPopup({
         baslik: 'Stok Yok',
@@ -93,46 +57,16 @@ export default function UrunButonlari({ adisyonId, urunler }) {
       return;
     }
 
-    const kgDeger = kgDegeriAl(urun.id);
-    const efektifMiktar = kgDeger !== null ? kgDeger : 1;
+    const birim = urun.satis_birimi === 'kg' ? 'kg' : 'adet';
+    const kgMi = birim === 'kg';
 
-    // 🔽 Stok kontrolü artık default 1 birimi de kapsıyor + mesajlar birime göre
-    if (efektifMiktar > stok) {
-      setUyariPopup({
-        baslik: 'Stok Yetersiz',
-        mesaj: kgDeger === null
-          ? `${urun.urun_adi} için yeterli stok yok (mevcut: ${stok} ${birim}). Varsayılan 1 ${birim} yerine lütfen 1 ${birim} veya daha az bir miktar girin.`
-          : `${urun.urun_adi} için girilen miktar (${kgDeger} ${birim}), mevcut stoktan (${stok} ${birim}) fazla olamaz.`,
-      });
-      return;
-    }
+    // Default 1 birim; stok daha azsa mevcut stoğu kullan
+    const kullan = Math.min(1, stok);
 
-    // 🔽 Gramaj SADECE kg ürünlerde hesaplanır; adet ürünlerde null
-    const gramaj = kgMi && kgDeger !== null ? Math.round(kgDeger * 1000) : null;
+    const gramaj = kgMi ? Math.round(kullan * 1000) : null;
+    const adet = kgMi ? 1 : Math.max(1, Math.floor(kullan));
 
-    const rawFiyat = fiyatMap?.[urun.id] ?? fiyatMap?.[String(urun.id)];
-    const girilenSayi = sayiParseEt(rawFiyat);
-    const ozelFiyatVar = Number.isFinite(girilenSayi) && girilenSayi > 0;
-
-    const cigFiyat = Number(urun.varsayilan_satis_fiyati ?? 0);
-    const birimFiyat = ozelFiyatVar ? girilenSayi : cigFiyat;
-
-    const bazTutar = efektifMiktar * birimFiyat;
-    const netToplamTutar = Math.max(0, bazTutar);
-
-    const modeleGidecekBirimFiyat =
-      efektifMiktar > 0
-        ? Number((netToplamTutar / efektifMiktar).toFixed(2))
-        : Number(birimFiyat.toFixed(2));
-
-    urunEkle(urun, {
-      adet: 1,
-      gramaj,
-      satisFiyati: modeleGidecekBirimFiyat,
-    });
-
-    setKgMap((prev) => ({ ...prev, [urun.id]: '' }));
-    setFiyatMap((prev) => ({ ...prev, [urun.id]: '' }));
+    urunEkle(urun, { adet, gramaj, satisFiyati: null });
   }
 
   return (
@@ -140,34 +74,25 @@ export default function UrunButonlari({ adisyonId, urunler }) {
       <h3 className="font-semibold">Ürün Ekle</h3>
 
       {hata && (
-        <div className="bg-red-100 text-red-700 p-2 rounded text-sm">
-          {hata}
-        </div>
+        <div className="bg-red-100 text-red-700 p-2 rounded text-sm">{hata}</div>
       )}
 
-      <div className="grid grid-cols-2  min-[760]:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 w-full gap-2 sm:gap-3 ">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2  min-[750px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
-          const kgDeger = kgDegeriAl(u.id);
-          const netFiyat = hesaplananNetFiyat(u, kgDeger);
-
-          // 🔽 YENİ: birim
           const birim = u.satis_birimi === 'kg' ? 'kg' : 'adet';
-          const kgMi = birim === 'kg';
-          const stepDegeri = kgMi ? '0.05' : '1';
-          const minDegeri = kgMi ? '0' : '1';
 
           return (
             <div
               key={String(u.id)}
-              className="min-w-0 border-2 border-green-800 rounded-lg p-1.5 bg-white"
+              className="min-w-0 border-2 border-green-800 rounded-lg p-2 bg-white"
             >
               <button
                 type="button"
-                onClick={() => fiyatiOnaylaVeEkle(u)}
+                onClick={() => urunuEkleTikla(u)}
                 disabled={pending || stoktaYok}
-                className={`w-full min-w-0 border-2 rounded-lg p-1 text-center transition active:scale-95 disabled:opacity-50 ${stoktaYok
+                className={`w-full min-w-0 border-2 rounded-lg p-3 text-center transition active:scale-95 disabled:opacity-50 ${stoktaYok
                   ? 'bg-gray-100 border-gray-200 cursor-not-allowed'
                   : eklenenId === u.id
                     ? 'bg-green-200 border-green-500'
@@ -176,89 +101,23 @@ export default function UrunButonlari({ adisyonId, urunler }) {
               >
                 <div className="font-bold text-lg mb-1 truncate">{u.urun_adi}</div>
 
-                {/* 🔽 stok gösterimi birime göre */}
                 <div
                   className={`text-sm font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
                     }`}
                 >
-                  {stoktaYok ? '✕ Stokta yok' : ` ${stok} ${birim}`}
+                  {stoktaYok ? '✕ Stokta yok' : `Stok: ${stok} ${birim}`}
                 </div>
 
-                <div className="flex gap-1 justify-center">
+                <div className="flex gap-1 justify-center mt-1">
                   <span className="text-gray-900 font-bold">
                     {paraFormat(u.varsayilan_satis_fiyati)} ₺
                   </span>
                 </div>
-              </button>
 
-              <div
-                className="grid grid-cols-2 mt-2 items-center gap-1 min-w-0"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  type="number"
-                  min={minDegeri}
-                  max={stok > 0 ? stok : undefined}
-                  step={stepDegeri}
-                  placeholder={kgMi ? 'Kg' : 'Adet'}
-                  disabled={pending || stoktaYok}
-                  value={kgMap[u.id] ?? ''}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === '') {
-                      setKgMap((prev) => ({ ...prev, [u.id]: '' }));
-                      return;
-                    }
-                    const sayi = sayiParseEt(val);
-                    if (Number.isFinite(sayi) && sayi > stok) {
-                      setUyariPopup({
-                        baslik: 'Stok Aşımı',
-                        mesaj: `${u.urun_adi} için en fazla ${stok} ${birim} girebilirsiniz.`,
-                      });
-                      return;
-                    }
-                    setKgMap((prev) => ({ ...prev, [u.id]: val }));
-                  }}
-
-                  className="w-full min-w-0 border rounded px-1.5 py-1.5 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
-                />
-
-                <input
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  placeholder="Res.Fiyat ₺"
-                  disabled={pending || stoktaYok}
-                  value={fiyatMap[u.id] ?? ''}
-                  onChange={(e) =>
-                    setFiyatMap((prev) => ({ ...prev, [u.id]: e.target.value }))
-                  }
-
-                  className="w-full min-w-0 border rounded px-1 py-1.5 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400"
-                />
-
-
-              </div>
-
-              <div className="grid grid-cols-4 items-center min-w-0 mt-1">
-                <div
-                  className={`col-span-3 min-w-0 text-sm font-semibold rounded-sm px-1.5 py-0.5  ${stoktaYok
-                    ? 'bg-gray-100 text-gray-400'
-                    : 'bg-blue-600 text-white'
-                    }`}
-                >
-                  Tutar: {paraFormat(netFiyat)} ₺
+                <div className="text-xs text-gray-500 mt-2">
+                  👆 Tıkla → siparişe eklenir
                 </div>
-                <button
-                  type="button"
-                  disabled={pending || stoktaYok}
-                  onClick={() => fiyatiOnaylaVeEkle(u)}
-                  title="Fiyatı onayla ve ekle"
-                  className="col-span-1 mx-0.5 shrink-0 bg-emerald-600 text-white px-2 py-1 rounded text-xs font-semibold hover:bg-emerald-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:opacity-70"
-                >
-                  ok
-                </button>
-              </div>
+              </button>
             </div>
           );
         })}

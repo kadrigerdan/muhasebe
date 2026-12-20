@@ -1,5 +1,6 @@
 import { query, getConnection } from '@/database/db';
 
+
 // Adisyon toplamını yeniden hesaplar: SUM(kalemler) - indirim
 async function adisyonToplamYenile(conn, adisyonId) {
     await conn.query(
@@ -173,9 +174,9 @@ export async function adisyonKalemGramGuncelle(kalemId, yeniGram) {
         await conn.beginTransaction();
 
         const [kalem] = await conn.query(
-            `SELECT id, adisyon_id, birim_fiyat, indirim
-         FROM adisyon_kalemleri
-        WHERE id = ?`,
+            `SELECT id, adisyon_id, birim_fiyat
+             FROM adisyon_kalemleri
+             WHERE id = ?`,
             [kalemId]
         );
         if (!kalem) throw new Error('Kalem bulunamadı.');
@@ -190,23 +191,20 @@ export async function adisyonKalemGramGuncelle(kalemId, yeniGram) {
 
         await conn.query(
             `UPDATE adisyon_kalemleri
-          SET gram = ?, toplam = ?
-        WHERE id = ?`,
+             SET gram = ?, toplam = ?
+             WHERE id = ?`,
             [gramDegeri, yeniToplam, kalemId]
         );
-        await adisyonToplamYenile(conn, adisyonId);
 
-        await conn.query(
-            `UPDATE adisyonlar
-          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
-                          FROM adisyon_kalemleri
-                         WHERE adisyon_id = ?)
-        WHERE id = ?`,
-            [kalem.adisyon_id, kalem.adisyon_id]
-        );
+        // 🔽 Eski UPDATE bloğu silindi, sadece helper kaldı
+        await adisyonToplamYenile(conn, kalem.adisyon_id);
 
         await conn.commit();
-        return { ok: true };
+        return {
+            ok: true,
+            adisyon_id: Number(kalem.adisyon_id),
+            toplam: yeniToplam,
+        };
     } catch (err) {
         await conn.rollback();
         throw err;
@@ -229,15 +227,8 @@ export async function adisyonKalemSil(kalemId) {
 
         await conn.query('DELETE FROM adisyon_kalemleri WHERE id = ?', [kalemId]);
 
-        await conn.query(
-            `UPDATE adisyonlar
-          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
-                          FROM adisyon_kalemleri
-                         WHERE adisyon_id = ?)
-        WHERE id = ?`,
-            [kalem.adisyon_id, kalem.adisyon_id]
-        );
-        await adisyonToplamYenile(conn, adisyonId);
+        // 🔽 Eski UPDATE bloğu silindi, sadece helper kaldı
+        await adisyonToplamYenile(conn, kalem.adisyon_id);
 
         await conn.commit();
         return { ok: true };
@@ -507,22 +498,14 @@ export async function adisyonKalemAdetGuncelle(kalemId, yeniAdet) {
             const yeniToplam = Math.max(0, Number((brutTutar - indirim).toFixed(2)));
             await conn.query(
                 `UPDATE adisyon_kalemleri
-            SET adet = ?, toplam = ?
-          WHERE id = ?`,
+                 SET adet = ?, toplam = ?
+                 WHERE id = ?`,
                 [yeniAdet, yeniToplam, kalemId]
             );
-            await adisyonToplamYenile(conn, adisyonId);
         }
 
-        // Adisyon toplamını yenile
-        await conn.query(
-            `UPDATE adisyonlar
-          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
-                          FROM adisyon_kalemleri
-                         WHERE adisyon_id = ?)
-        WHERE id = ?`,
-            [kalem.adisyon_id, kalem.adisyon_id]
-        );
+        // 🔽 Eski UPDATE bloğu silindi, helper if dışına alındı
+        await adisyonToplamYenile(conn, kalem.adisyon_id);
 
         await conn.commit();
         return { ok: true, adisyon_id: Number(kalem.adisyon_id) };
@@ -649,7 +632,7 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
         await conn.beginTransaction();
 
         const [kalem] = await conn.query(
-            `SELECT adisyon_id, adet, gram, birim_fiyat,indirim
+            `SELECT adisyon_id, adet, gram, birim_fiyat
          FROM adisyon_kalemleri WHERE id = ?`,
             [kalemId]
         );
@@ -663,9 +646,7 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
         const gram = Number(kalem.gram ?? 0);
         const adet = Number(kalem.adet ?? 0);
         const brutTutar = gram > 0 ? (gram / 1000) * fiyat : adet * fiyat;
-        const indirim = Number(kalem.indirim ?? 0);
-        const toplam = Math.max(0, Number((brutTutar - indirim).toFixed(2)));
-
+        const toplam = Math.max(0, Number(brutTutar.toFixed(2)));
 
         await conn.query(
             `UPDATE adisyon_kalemleri
@@ -673,15 +654,9 @@ export async function adisyonKalemFiyatGuncelle(kalemId, yeniFiyat) {
         WHERE id = ?`,
             [fiyat, toplam, kalemId]
         );
-        await adisyonToplamYenile(conn, adisyonId);
 
-        await conn.query(
-            `UPDATE adisyonlar
-          SET toplam = (SELECT COALESCE(SUM(toplam), 0)
-                          FROM adisyon_kalemleri WHERE adisyon_id = ?)
-        WHERE id = ?`,
-            [kalem.adisyon_id, kalem.adisyon_id]
-        );
+        // 🔽 Tek helper çağrısı — adisyon toplamını indirim dahil hesaplar
+        await adisyonToplamYenile(conn, kalem.adisyon_id);
 
         await conn.commit();
         return { ok: true, toplam, birim_fiyat: fiyat };
