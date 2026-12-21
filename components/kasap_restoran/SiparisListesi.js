@@ -201,7 +201,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
   }, [adisyon.id, adisyon.toplam]);
 
   return (
-    <div className="space-y-3 mx-2">
+    <div className="space-y-3 mx-2 font-bold">
       {/* Masa İptal Butonu */}
       <div className="flex justify-center">
         <button
@@ -259,11 +259,11 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
           <table className="w-full text-sm ">
             <thead className="bg-gray-100">
               <tr>
-                <th className=" text-center">Ürün</th>
-                <th className=" text-center ">Birim Fiyat</th>
-                <th className=" text-center">Miktar</th>
-                <th className=" text-center ">Tutar</th>
-                <th className=" w-12"></th>
+                <th className="p-1 text-[10px] sm:text-xs text-center">Ürün</th>
+                <th className="p-1 text-[10px] sm:text-xs text-center">Birim Fiyat</th>
+                <th className="p-1 text-[10px] sm:text-xs text-center">Miktar</th>
+                <th className="p-1 text-[10px] sm:text-xs text-center">Tutar</th>
+                <th className="w-8 sm:w-12"></th>
               </tr>
             </thead>
             <tbody>
@@ -280,7 +280,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
                 return (
                   <tr key={String(k.id)} className="border-t">
-                    <td className="p-2">
+                    <td className="p-1 sm:p-2">
                       {k.urun_adi}
                       {canliTutar(k).taslakVar && (
                         <span className="ml-1 text-xs text-blue-600">✎ kaydedilmedi</span>
@@ -303,7 +303,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
 
                     {/* Birim Fiyat — FiyatInput */}
-                    <td className="p-1 text-center">
+                    <td className="p-0.5 sm:p-1 text-center">
                       <FiyatInput
                         kalemId={k.id}
                         mevcutFiyat={k.birim_fiyat}
@@ -319,7 +319,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
 
                     {/* Miktar — kg veya adet (yazılabilir input) */}
-                    <td className="p-1 text-center">
+                    <td className="p-0.5 sm:p-1 text-center">
                       <MiktarInput
                         kalemId={k.id}
                         kalem={k}
@@ -334,7 +334,7 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
 
                     {/* Tutar */}
-                    <td className="p-1 text-center font-medium">
+                    <td className="p-0.5 sm:p-1 text-center">
                       {(() => {
                         const { tutar, taslakVar } = canliTutar(k);
                         return (
@@ -345,11 +345,11 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                       })()}
                     </td>
 
-                    <td className="p-2 text-center">
+                    <td className="p-1 sm:p-2 text-center">
                       <button
                         onClick={() => kalemSil(k.id)}
                         disabled={silPending}
-                        className="text-red-600 hover:underline text-xs disabled:opacity-50"
+                        className="text-red-600 hover:underline text-[10px] sm:text-xs disabled:opacity-50"
                       >
                         Sil
                       </button>
@@ -359,9 +359,10 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
               })}
             </tbody>
             <tfoot className="bg-gray-50 border-t-2">
+
               {/* Ara Toplam */}
               <tr>
-                <td colSpan={3} className="p-2 text-right text-sm text-gray-600">
+                <td colSpan={3} className="p-1 sm:p-2 text-right text-[15px] sm:text-sm text-gray-600">
                   Ara Toplam:
                 </td>
                 <td className="p-1 text-center font-medium">
@@ -372,15 +373,15 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
               {/* İndirim */}
               <tr>
-                <td colSpan={2} className="p-1 text-right text-sm text-gray-600">
+                <td colSpan={3} className="p-1 sm:p-2 text-right text-[11px] sm:text-sm text-gray-600">
                   İndirim:
                   {indirimTaslakVar && (
                     <span className="ml-2 text-xs text-blue-600">✎ kaydedilmedi</span>
                   )}
                 </td>
 
-                <td className="p-2 text-right">
-                  <div className="flex items-center justify-end gap-1">
+                <td className="p-1 sm:p-2 text-right">
+                  <div className="flex items-center justify-end gap-0.5 sm:gap-1">
                     <input
                       type="number"
                       min="0"
@@ -400,11 +401,10 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
                           setIndirimInput(String(uygulananIndirim));
                         }
                       }}
-                      className={`w-24 border rounded p-1 text-sm text-right bg-amber-50/40 disabled:bg-gray-100 disabled:border-gray-200 disabled:text-gray-400 ${indirimTaslakVar ? 'border-blue-500 ring-1 ring-blue-300' : 'border-amber-500'
-                        }`}
+                      className={`w-16 sm:w-20 md:w-24 border rounded p-0.5 sm:p-1 text-xs sm:text-sm text-center bg-amber-50/40 ...`}
                       title="İndirim tutarı (₺). Değiştirince Enter'a basın veya dışarı tıklayın."
                     />
-                    <span className="text-md text-gray-500">₺</span>
+                    <span className="text-sm md:text-md text-gray-500 px-0.5">₺</span>
                   </div>
                 </td>
                 <td></td>
@@ -412,10 +412,10 @@ export default function SiparisListesi({ adisyon, kasaHesaplari }) {
 
               {/* Net Toplam */}
               <tr className="border-t">
-                <td colSpan={3} className="p-2 text-right font-bold text-base">
+                <td colSpan={3} className="p-1 sm:p-3 text-right font-bold text-sm sm:text-base">
                   TOPLAM:
                 </td>
-                <td className="p-2 text-right font-bold text-lg text-green-700">
+                <td className="p-1 sm:p-3 text-right font-bold text-base sm:text-lg text-green-700">
                   {paraFormat(netToplam)} ₺
                 </td>
                 <td></td>

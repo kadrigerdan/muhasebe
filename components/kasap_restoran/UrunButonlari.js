@@ -77,7 +77,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
         <div className="bg-red-100 text-red-700 p-2 rounded text-sm">{hata}</div>
       )}
 
-      <div className="grid grid-cols-1 min-[380px]:grid-cols-2  min-[750px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 min-[380px]:grid-cols-3  min-[750px]:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
         {urunler.map((u) => {
           const stok = stokDegeriAl(u);
           const stoktaYok = stok <= 0;
@@ -99,7 +99,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                     : 'bg-blue-100 hover:bg-blue-200 border-gray-300 hover:border-blue-400'
                   }`}
               >
-                <div className="font-bold text-lg mb-1 truncate">{u.urun_adi}</div>
+                <div className="font-bold text-md mb-1 truncate">{u.urun_adi}</div>
 
                 <div
                   className={`text-sm font-semibold truncate ${stoktaYok ? 'text-red-600' : 'text-gray-800'
@@ -114,9 +114,7 @@ export default function UrunButonlari({ adisyonId, urunler }) {
                   </span>
                 </div>
 
-                <div className="text-xs text-gray-500 mt-2">
-                  👆 Tıkla → siparişe eklenir
-                </div>
+
               </button>
             </div>
           );

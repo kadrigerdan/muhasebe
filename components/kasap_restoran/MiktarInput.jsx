@@ -58,7 +58,7 @@ export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata, onD
   }
 
   return (
-    <div className="flex flex-col items-center gap-0.5">
+    <div className="flex flex-col items-center text-center gap-0 sm:gap-0.5">
       <input
         type="number"
         min={gramajli ? '10' : '1'}
@@ -80,7 +80,7 @@ export default function MiktarInput({ kalemId, kalem, onGuncellendi, onHata, onD
         }}
         disabled={pending}
         title={gramajli ? 'Gram cinsinden (1000 = 1 kg)' : 'Adet'}
-        className="w-14 border rounded px-1.5 py-1 text-xs text-center bg-white disabled:opacity-50"
+        className="w-12 sm:w-16 md:w-20 border rounded px-1 py-0.5 sm:px-1.5 sm:py-1 text-[10px] sm:text-xs text-center bg-white disabled:opacity-50"
       />
       <span className="text-[10px] text-gray-500">
         {gramajli ? 'gram' : 'adet'}

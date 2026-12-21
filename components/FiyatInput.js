@@ -60,7 +60,7 @@ export default function FiyatInput({
       step="0.01"
       value={deger}
       onChange={handleChange}
-      onFocus={(e) => e.target.select()}          // 🔽 odaklanınca tümünü seç
+      onFocus={(e) => e.target.select()} // 🔽 odaklanınca tümünü seç
       onBlur={kaydet}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -75,7 +75,7 @@ export default function FiyatInput({
       }}
       disabled={pending}
       title="Birim fiyat. Değiştirip Enter'a basın."
-      className="w-14 border rounded px-1.5 py-1 text-xs text-right bg-white disabled:opacity-50"
+      className="w-14 sm:w-20 md:w-24 border rounded px-1 py-0.5 sm:px-1.5 sm:py-1 text-[10px] sm:text-xs text-center bg-white disabled:opacity-50"
     />
   );
 }
