@@ -1,16 +1,33 @@
 'use client';
-
-import { useTransition, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  mutfakDurumAction,
-  mutfakIptalAction,
-} from '@/actions/adisyonActions';
+import { mutfakDurumAction, mutfakIptalAction, } from '@/actions/adisyonActions';
 
 export default function MutfakMasaKart({ masa }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [hata, setHata] = useState(null);
+
+  // 🔽 YENİ: süre client-only hesaplanacak
+  const [sure, setSure] = useState(null);
+
+  useEffect(() => {
+    function hesapla() {
+
+      if (!masa.acilis) { setSure(0); return; }
+
+      const acilisMs = new Date(masa.acilis).getTime();
+      if (Number.isNaN(acilisMs)) { setSure(0); return; }
+
+      const dk = Math.max(
+        0, Math.floor((Date.now() - new Date(masa.acilis).getTime()) / 60000)
+      );
+      setSure(dk);
+    }
+    hesapla();
+    const interval = setInterval(hesapla, 60000);
+    return () => clearInterval(interval);
+  }, [masa.acilis]);
 
   const bekleyenler = masa.kalemler.filter(
     (k) => k.mutfak_durum === 'bekliyor'
@@ -18,9 +35,6 @@ export default function MutfakMasaKart({ masa }) {
   const hazirlar = masa.kalemler.filter(
     (k) => k.mutfak_durum === 'hazir'
   );
-
-  const acilis = new Date(masa.acilis);
-  const sure = Math.floor((Date.now() - acilis.getTime()) / 60000);
 
   const kartRenk =
     bekleyenler.length > 0
@@ -73,7 +87,10 @@ export default function MutfakMasaKart({ masa }) {
           {masa.masa_tip === 'gelal' && ' 🛍️'}
           {masa.masa_tip === 'masa' && ' 🍽️'}
         </div>
-        <div className="text-xs text-gray-600">{sure} dk</div>
+        {/* 🔽 YENİ: sure null iken "— dk", sonra gerçek değer */}
+        <div className="text-xs text-gray-600">
+          {sure !== null ? `${sure} dk` : '— dk'}
+        </div>
       </div>
 
       {hata && (

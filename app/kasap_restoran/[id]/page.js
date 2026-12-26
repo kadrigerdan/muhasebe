@@ -33,7 +33,7 @@ export default async function SiparisSayfasi({ params }) {
       `SELECT u.id, u.urun_adi,u.satis_birimi, u.standart_gram, u.varsayilan_satis_fiyati,
       COALESCE(us.stok, 0) AS stok
          FROM urunler u
-         LEFT JOIN depolar d ON LOWER(d.ad) LIKE '%restoran%'
+         LEFT JOIN depolar d ON LOWER(d.ad) LIKE '%kasap_restoran%'
          LEFT JOIN urun_stok us ON us.urun_id = u.id AND us.depo_id = d.id
         WHERE durum = 1 AND tip = 'satis_urunu'
         ORDER BY urun_adi`
@@ -41,8 +41,12 @@ export default async function SiparisSayfasi({ params }) {
     aktifKasaHesaplari(),
   ]);
 
-  const acilis = new Date(adisyon.acilis_tarih);
-  const sure = Math.floor((Date.now() - acilis.getTime()) / 60000);
+  const acilisMs = adisyon.acilis_tarih
+    ? new Date(adisyon.acilis_tarih).getTime()
+    : NaN;
+  const sure = Number.isNaN(acilisMs)
+    ? 0
+    : Math.max(0, Math.floor((Date.now() - acilisMs) / 60000));
 
   return (
     <div className="min-w-0 w-full px-3 sm:px-6 pt-4 space-y-6">
